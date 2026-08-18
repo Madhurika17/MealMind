@@ -1,14 +1,11 @@
 package com.mealmind.backend.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+import lombok.Getter;
 
 @Entity
 @Table(name = "foods")
+@Getter
 public class Food {
 
     @Id
@@ -33,9 +30,40 @@ public class Food {
 
     private String source;
 
-    public Food() {
+    protected Food() {
     }
 
-    // Getters and setters
-    
+    public Food(
+            String name,
+            String category,
+            String servingUnit,
+            Double servingQuantity,
+            Double calories,
+            Double protein,
+            Double carbohydrates,
+            Double fat,
+            String source) {
+        update(name, category, servingUnit, servingQuantity, calories, protein, carbohydrates, fat, source);
+    }
+
+    public void update(
+            String name,
+            String category,
+            String servingUnit,
+            Double servingQuantity,
+            Double calories,
+            Double protein,
+            Double carbohydrates,
+            Double fat,
+            String source) {
+        this.name = name;
+        this.category = category;
+        this.servingUnit = servingUnit;
+        this.servingQuantity = servingQuantity;
+        this.calories = calories;
+        this.protein = protein;
+        this.carbohydrates = carbohydrates;
+        this.fat = fat;
+        this.source = source;
+    }
 }

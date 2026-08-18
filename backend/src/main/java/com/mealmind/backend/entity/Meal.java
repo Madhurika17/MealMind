@@ -2,11 +2,17 @@ package com.mealmind.backend.entity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
 @Table(name = "meals")
+@Getter
+@Setter
 public class Meal {
 
     @Id
@@ -37,9 +43,10 @@ public class Meal {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    @OneToMany(mappedBy = "meal", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<MealItem> items = new ArrayList<>();
+
     public Meal() {
     }
-
-    // Getters and setters
     
 }

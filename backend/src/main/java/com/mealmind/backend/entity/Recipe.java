@@ -1,14 +1,11 @@
 package com.mealmind.backend.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+import lombok.Getter;
 
 @Entity
 @Table(name = "recipes")
+@Getter
 public class Recipe {
 
     @Id
@@ -28,9 +25,18 @@ public class Recipe {
 
     private String source;
 
-    public Recipe() {
+    protected Recipe() {
     }
 
-    // Getters and setters
-    
+    public Recipe(String name, String description, Double servings, String instructions, String source) {
+        update(name, description, servings, instructions, source);
+    }
+
+    public void update(String name, String description, Double servings, String instructions, String source) {
+        this.name = name;
+        this.description = description;
+        this.servings = servings;
+        this.instructions = instructions;
+        this.source = source;
+    }
 }

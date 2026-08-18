@@ -1,16 +1,11 @@
 package com.mealmind.backend.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+import lombok.Getter;
 
 @Entity
 @Table(name = "recipe_ingredients")
+@Getter
 public class RecipeIngredient {
 
     @Id
@@ -30,9 +25,13 @@ public class RecipeIngredient {
 
     private String unit;
 
-    public RecipeIngredient() {
+    protected RecipeIngredient() {
     }
 
-    // Getters and setters
-    
+    public RecipeIngredient(Recipe recipe, Food food, Double quantity, String unit) {
+        this.recipe = recipe;
+        this.food = food;
+        this.quantity = quantity;
+        this.unit = unit;
+    }
 }

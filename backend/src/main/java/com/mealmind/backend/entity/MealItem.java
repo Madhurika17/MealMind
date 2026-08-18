@@ -1,9 +1,13 @@
 package com.mealmind.backend.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
 @Table(name = "meal_items")
+@Getter
+@Setter
 public class MealItem {
 
     @Id
@@ -23,9 +27,7 @@ public class MealItem {
     private Recipe recipe;
 
     private String description;
-
     private Double quantity;
-
     private String unit;
 
     @Column(name = "estimated_grams")

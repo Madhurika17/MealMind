@@ -1,0 +1,219 @@
+package com.mealmind.backend.service;
+
+import com.mealmind.backend.dto.meal.MealItemRequest;
+import com.mealmind.backend.dto.meal.MealItemResponse;
+import com.mealmind.backend.dto.meal.MealRequest;
+import com.mealmind.backend.dto.meal.MealResponse;
+import com.mealmind.backend.entity.Food;
+import com.mealmind.backend.entity.Meal;
+import com.mealmind.backend.entity.MealItem;
+import com.mealmind.backend.entity.Recipe;
+import com.mealmind.backend.entity.User;
+import com.mealmind.backend.exception.MealNotFoundException;
+import com.mealmind.backend.repository.FoodRepository;
+import com.mealmind.backend.repository.MealRepository;
+import com.mealmind.backend.repository.RecipeRepository;
+import com.mealmind.backend.repository.UserRepository;
+import jakarta.transaction.Transactional;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+public class MealService {
+
+    private final MealRepository mealRepository;
+    private final FoodRepository foodRepository;
+    private final RecipeRepository recipeRepository;
+    private final UserRepository userRepository;
+    private final RecipeNutritionService recipeNutritionService;
+
+    public MealService(
+            MealRepository mealRepository,
+            FoodRepository foodRepository,
+            RecipeRepository recipeRepository,
+            UserRepository userRepository,
+            RecipeNutritionService recipeNutritionService) {
+
+        this.mealRepository = mealRepository;
+        this.foodRepository = foodRepository;
+        this.recipeRepository = recipeRepository;
+        this.userRepository = userRepository;
+        this.recipeNutritionService = recipeNutritionService;
+    }
+
+    @Transactional
+    public MealResponse createMeal(
+            Long userId,
+            MealRequest request) {
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("User not found"));
+
+        Meal meal = new Meal();
+
+        meal.setUser(user);
+        meal.setMealType(request.mealType());
+        meal.setMealDate(request.mealDate());
+        meal.setInputType(request.inputType());
+        meal.setRawInput(request.rawInput());
+        meal.setCreatedAt(LocalDateTime.now());
+
+        double totalCalories = 0.0;
+
+        for (MealItemRequest requestItem : request.items()) {
+
+            MealItem mealItem = new MealItem();
+
+            mealItem.setMeal(meal);
+            mealItem.setQuantity(requestItem.quantity());
+            mealItem.setUnit(requestItem.unit());
+
+            if (requestItem.foodId() != null) {
+
+                Food food = foodRepository
+                        .findById(requestItem.foodId())
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
+                                        "Food not found"));
+
+                mealItem.setFood(food);
+
+                double ratio =
+                        requestItem.quantity()
+                                / food.getServingQuantity();
+
+                mealItem.setCalories(
+                        food.getCalories() * ratio);
+
+                mealItem.setProtein(
+                        food.getProtein() * ratio);
+
+                mealItem.setCarbohydrates(
+                        food.getCarbohydrates() * ratio);
+
+                mealItem.setFat(
+                        food.getFat() * ratio);
+
+            } else {
+
+                Recipe recipe = recipeRepository
+                        .findById(requestItem.recipeId())
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
+                                        "Recipe not found"));
+
+                mealItem.setRecipe(recipe);
+
+                var nutrition =
+                        recipeNutritionService
+                                .calculateForRecipe(recipe.getId());
+
+                double multiplier =
+                        requestItem.quantity();
+
+                mealItem.setCalories(
+                        nutrition.calories() * multiplier);
+
+                mealItem.setProtein(
+                        nutrition.protein() * multiplier);
+
+                mealItem.setCarbohydrates(
+                        nutrition.carbohydrates() * multiplier);
+
+                mealItem.setFat(
+                        nutrition.fat() * multiplier);
+            }
+
+            totalCalories += mealItem.getCalories();
+
+            meal.getItems().add(mealItem);
+        }
+
+        meal.setTotalCalories(totalCalories);
+
+        Meal savedMeal =
+                mealRepository.save(meal);
+
+        return toResponse(savedMeal);
+    }
+
+    @Transactional
+    public MealResponse getMeal(
+            Long userId,
+            Long mealId) {
+
+        Meal meal = mealRepository
+                .findByIdAndUserId(mealId, userId)
+                .orElseThrow(() ->
+                        new MealNotFoundException(mealId));
+
+        return toResponse(meal);
+    }
+
+    @Transactional
+    public List<MealResponse> getMeals(Long userId) {
+
+        return mealRepository
+                .findByUserIdOrderByMealDateDescCreatedAtDesc(userId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    private MealResponse toResponse(Meal meal) {
+
+        List<MealItemResponse> items =
+                meal.getItems()
+                        .stream()
+                        .map(this::toItemResponse)
+                        .toList();
+
+        return new MealResponse(
+                meal.getId(),
+                meal.getMealType(),
+                meal.getMealDate(),
+                meal.getInputType(),
+                meal.getRawInput(),
+                meal.getTotalCalories(),
+                meal.getCreatedAt(),
+                items
+        );
+    }
+
+    private MealItemResponse toItemResponse(
+            MealItem item) {
+
+        return new MealItemResponse(
+                item.getId(),
+
+                item.getFood() != null
+                        ? item.getFood().getId()
+                        : null,
+
+                item.getFood() != null
+                        ? item.getFood().getName()
+                        : null,
+
+                item.getRecipe() != null
+                        ? item.getRecipe().getId()
+                        : null,
+
+                item.getRecipe() != null
+                        ? item.getRecipe().getName()
+                        : null,
+
+                item.getDescription(),
+                item.getQuantity(),
+                item.getUnit(),
+                item.getEstimatedGrams(),
+                item.getCalories(),
+                item.getProtein(),
+                item.getCarbohydrates(),
+                item.getFat(),
+                item.getConfidenceScore()
+        );
+    }
+}
