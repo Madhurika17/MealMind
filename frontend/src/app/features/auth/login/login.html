@@ -1,0 +1,75 @@
+<div class="login-page">
+  <!-- Interactive floating background elements -->
+  <div class="bg-shape shape-1"></div>
+  <div class="bg-shape shape-2"></div>
+
+  <div class="login-card">
+    <div class="login-header">
+      <div class="brand-badge">🥗 MealMind</div>
+      <h1>Welcome Back</h1>
+      <p>Track your meals. Understand your nutrition.</p>
+    </div>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+
+      <div class="form-group">
+        <label for="username">Email or mobile number</label>
+        <div class="input-wrapper">
+          <input
+            id="username"
+            type="text"
+            formControlName="username"
+            placeholder="name@example.com"
+            autocomplete="username"
+            [class.input-error]="loginForm.controls.username.touched && loginForm.controls.username.invalid"
+          />
+        </div>
+
+        @if (loginForm.controls.username.touched && loginForm.controls.username.hasError('required')) {
+          <span class="error-message">
+            ⚠️ Email or mobile number is required.
+          </span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="input-wrapper">
+          <input
+            id="password"
+            [type]="showPassword ? 'text' : 'password'"
+            formControlName="password"
+            placeholder="••••••••"
+            autocomplete="current-password"
+            [class.input-error]="loginForm.controls.password.touched && loginForm.controls.password.invalid"
+          />
+          <button 
+            type="button" 
+            class="toggle-password" 
+            (click)="togglePasswordVisibility()" 
+            aria-label="Toggle password visibility"
+          >
+            {{ showPassword ? '🙈' : '👁️' }}
+          </button>
+        </div>
+
+        @if (loginForm.controls.password.touched && loginForm.controls.password.hasError('required')) {
+          <span class="error-message">
+            ⚠️ Password is required.
+          </span>
+        }
+      </div>
+
+      <button type="submit" class="submit-btn">
+        <span>Log In</span>
+        <span class="btn-arrow">→</span>
+      </button>
+
+    </form>
+
+    <div class="register-link">
+      <span>Don't have an account?</span>
+      <a routerLink="/register">Create an account</a>
+    </div>
+  </div>
+</div>

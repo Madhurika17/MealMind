@@ -1,0 +1,126 @@
+<div class="meal-log-page">
+  <!-- Decorative background accents -->
+  <div class="bg-shape shape-1"></div>
+  <div class="bg-shape shape-2"></div>
+
+  <div class="meal-log-container">
+    
+    <!-- Page Header -->
+    <header class="page-header">
+      <h1 class="page-title">Log Your Meal</h1>
+      <p class="page-subtitle">Add the food you have eaten today to keep your tracker up to date.</p>
+    </header>
+
+    <!-- Section 1: Add Food Form -->
+    <section class="meal-entry-card">
+      <div class="card-header">
+        <h2><span>➕</span> Add Food</h2>
+      </div>
+
+      <div class="form-grid">
+        <!-- Meal Type -->
+        <div class="form-group">
+          <label for="mealType">Meal Type</label>
+          <div class="input-wrapper">
+            <select id="mealType" [(ngModel)]="mealType">
+              <option value="BREAKFAST">🍳 Breakfast</option>
+              <option value="LUNCH">🥗 Lunch</option>
+              <option value="DINNER">🍽️ Dinner</option>
+              <option value="SNACK">🍎 Snack</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Food Name -->
+        <div class="form-group">
+          <label for="foodName">Food Name</label>
+          <div class="input-wrapper">
+            <input
+              id="foodName"
+              type="text"
+              [(ngModel)]="foodName"
+              placeholder="e.g. Roti, Paneer Tikka"
+            />
+          </div>
+        </div>
+
+        <!-- Quantity -->
+        <div class="form-group">
+          <label for="quantity">Quantity</label>
+          <div class="input-wrapper">
+            <input
+              id="quantity"
+              type="number"
+              [(ngModel)]="quantity"
+              min="0"
+              step="0.1"
+              placeholder="e.g. 2"
+            />
+          </div>
+        </div>
+
+        <!-- Unit -->
+        <div class="form-group">
+          <label for="unit">Unit</label>
+          <div class="input-wrapper">
+            <select id="unit" [(ngModel)]="unit">
+              <option value="pieces">Pieces</option>
+              <option value="bowl">Bowl</option>
+              <option value="cup">Cup</option>
+              <option value="gram">Grams (g)</option>
+              <option value="ml">Milliliters (ml)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="add-btn" (click)="addFood()">
+        <span>Add Food Item</span>
+      </button>
+    </section>
+
+    <!-- Section 2: Logged Meals List -->
+    <section class="logged-meals-section">
+      <div class="section-header">
+        <h2>Today's Meals</h2>
+      </div>
+
+      @if (meals.length === 0) {
+        <div class="empty-state">
+          <span class="empty-icon">🍽️</span>
+          <p>No food logged yet today. Add your first item above!</p>
+        </div>
+      }
+
+      @for (meal of meals; track meal) {
+        <div class="meal-card">
+          <div class="meal-card-header">
+            <h3>{{ meal.mealType }}</h3>
+            <span class="item-count">{{ meal.items.length }} {{ meal.items.length === 1 ? 'item' : 'items' }}</span>
+          </div>
+
+          <div class="meal-items-list">
+            @for (item of meal.items; track $index; let i = $index) {
+              <div class="meal-item">
+                <div class="item-details">
+                  <span class="item-name">{{ item.foodName }}</span>
+                  <span class="item-qty">{{ item.quantity }} {{ item.unit }}</span>
+                </div>
+
+                <button
+                  type="button"
+                  class="remove-btn"
+                  (click)="removeFood(meal, i)"
+                  title="Remove item"
+                >
+                  🗑️
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </section>
+
+  </div>
+</div>
