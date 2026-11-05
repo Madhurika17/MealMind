@@ -1,0 +1,255 @@
+:host {
+  --primary: #10b981;
+  --primary-light: #ecfdf5;
+  --primary-hover: #059669;
+  --bg-gradient: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%);
+  --card-bg: #ffffff;
+  --text-main: #1f2937;
+  --text-muted: #6b7280;
+  --border-color: #e5e7eb;
+  --error-bg: #fef2f2;
+  --error-color: #ef4444;
+}
+
+.meal-history-page {
+  position: relative;
+  min-height: 100vh;
+  padding: 40px 24px;
+  background: var(--bg-gradient);
+  box-sizing: border-box;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+/* Floating Background Shapes */
+.bg-shape {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  z-index: 0;
+  opacity: 0.5;
+}
+
+.shape-1 {
+  width: 350px;
+  height: 350px;
+  background: #a7f3d0;
+  top: -80px;
+  left: -80px;
+}
+
+.shape-2 {
+  width: 400px;
+  height: 400px;
+  background: #bae6fd;
+  bottom: -100px;
+  right: -100px;
+}
+
+.history-container {
+  position: relative;
+  z-index: 1;
+  max-width: 650px;
+  margin: 0 auto;
+}
+
+/* Page Header */
+.brand-badge {
+  display: inline-block;
+  padding: 6px 14px;
+  background: var(--primary-light);
+  color: #047857;
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: 20px;
+  margin-bottom: 12px;
+}
+
+.page-header {
+  margin-bottom: 32px;
+}
+
+.page-title {
+  margin: 0 0 8px;
+  font-size: 32px;
+  color: var(--text-main);
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.page-subtitle {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 16px;
+}
+
+/* State Cards (Loading, Error, Empty) */
+.state-card {
+  padding: 40px;
+  background: var(--card-bg);
+  border-radius: 20px;
+  border: 1px solid var(--border-color);
+  text-align: center;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+  color: var(--text-muted);
+}
+
+.loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--border-color);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.error-card {
+  background: var(--error-bg);
+  border-color: #fca5a5;
+  color: var(--error-color);
+  font-weight: 600;
+}
+
+.error-icon,
+.empty-icon {
+  font-size: 36px;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.empty-card h3 {
+  margin: 0 0 4px;
+  color: var(--text-main);
+}
+
+.empty-card p {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* Meal Cards List */
+.meal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.meal-card {
+  background: var(--card-bg);
+  border-radius: 20px;
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.meal-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.08);
+}
+
+.meal-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.meal-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.type-pill {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--primary-hover);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.meal-date {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.meal-calories {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  background: var(--primary-light);
+  padding: 8px 14px;
+  border-radius: 12px;
+}
+
+.cal-val {
+  font-size: 20px;
+  font-weight: 800;
+  color: #047857;
+}
+
+.cal-unit {
+  font-size: 12px;
+  font-weight: 600;
+  color: #047857;
+}
+
+/* Meal Items Breakdown */
+.meal-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.meal-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: #f9fafb;
+  border-radius: 10px;
+  transition: background-color 0.15s ease;
+}
+
+.meal-item:hover {
+  background: #f3f4f6;
+}
+
+.item-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.item-name {
+  font-weight: 600;
+  color: var(--text-main);
+  font-size: 14px;
+}
+
+.item-qty {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.item-calories {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}

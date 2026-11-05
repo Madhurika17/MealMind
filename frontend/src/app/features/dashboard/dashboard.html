@@ -1,102 +1,184 @@
-<div class="dashboard-page">
-  <!-- Background accents for visual consistency -->
-  <div class="bg-shape shape-1"></div>
-  <div class="bg-shape shape-2"></div>
+<div class="dashboard-layout">
 
-  <div class="dashboard-container">
-    
-    <!-- Top Welcome Banner -->
-    <header class="dashboard-header">
-      <div class="header-content">
-        <h1 class="dashboard-title-badge">🥗 MealMind Dashboard</h1>
-        <h1>Welcome Back!</h1>
-        <p>Here is an overview of your health profile & nutrition metrics.</p>
+  <!-- Mobile Navigation Header -->
+  <header class="mobile-topbar">
+    <div class="mobile-brand">
+      <span class="logo-icon">🥗</span>
+      <span class="logo-text">Meal<span class="highlight">Mind</span></span>
+    </div>
+    <button type="button" class="mobile-toggle" (click)="toggleSidebar()" aria-label="Toggle navigation menu">
+      {{ isSidebarOpen ? '✕' : '☰' }}
+    </button>
+  </header>
+
+  <!-- Left Sidebar Navigation -->
+  <aside class="sidebar" [class.open]="isSidebarOpen">
+    <div class="sidebar-top">
+      <!-- App Brand Header -->
+      <div class="sidebar-brand">
+        <div class="brand-logo">🥗</div>
+        <div class="brand-text">Meal<span class="brand-highlight">Mind</span></div>
       </div>
-    </header>
 
-    <!-- State: Loading -->
-    @if (loading) {
-      <div class="state-card loading-card">
-        <div class="spinner"></div>
-        <p>Loading your profile...</p>
-      </div>
-    }
+      <!-- Main Navigation Menu -->
+      <nav class="sidebar-nav">
+        <a routerLink="/dashboard" routerLinkActive="active" (click)="closeSidebar()" class="nav-item">
+          <span class="nav-icon">📊</span>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a routerLink="/meal-log" routerLinkActive="active" (click)="closeSidebar()" class="nav-item">
+          <span class="nav-icon">📝</span>
+          <span class="nav-label">Meal Logs</span>
+        </a>
+        <a routerLink="/meal-history" routerLinkActive="active" (click)="closeSidebar()" class="nav-item">
+          <span class="nav-icon">📅</span>
+          <span class="nav-label">Meal History</span>
+        </a>
+        <a routerLink="/profile" routerLinkActive="active" (click)="closeSidebar()" class="nav-item">
+          <span class="nav-icon">👤</span>
+          <span class="nav-label">Profile</span>
+        </a>
+      </nav>
+    </div>
 
-    <!-- State: Error -->
-    @if (error) {
-      <div class="state-card error-card">
-        <div class="error-icon">⚠️</div>
-        <p>{{ error }}</p>
-      </div>
-    }
-
-    <!-- State: Profile Content -->
-    @if (profile) {
-      <section class="profile-section">
-        
-        <!-- Welcome Card -->
-        <div class="greeting-card">
-          <div class="avatar-circle">
+    <!-- Sidebar Bottom User & Logout Footer -->
+    <div class="sidebar-bottom">
+      @if (profile) {
+        <div class="user-summary">
+          <div class="user-avatar">
             {{ profile.name ? profile.name[0].toUpperCase() : 'U' }}
           </div>
-          <div class="greeting-text">
-            <h2>Hello, {{ profile.name }}! 👋</h2>
-            <p>Your nutrition profile is active and up to date.</p>
+          <div class="user-info">
+            <span class="user-name">{{ profile.name }}</span>
+            <span class="user-role">Member</span>
           </div>
         </div>
+      }
 
-        <!-- Metric Grid -->
-        <div class="stats-grid">
-          
-          <div class="stat-card">
-            <div class="stat-icon">🎂</div>
-            <div class="stat-info">
-              <span class="stat-label">Age</span>
-              <span class="stat-value">{{ profile.age ?? 'Not provided' }}</span>
-            </div>
+      <div class="account-actions">
+        <a routerLink="/profile" (click)="closeSidebar()" class="nav-item sub-item">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">Account Settings</span>
+        </a>
+
+        <button type="button" class="logout-btn" (click)="onLogout()">
+          <span class="nav-icon">🚪</span>
+          <span class="nav-label">Log Out</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Mobile Overlay Backdrop -->
+  @if (isSidebarOpen) {
+    <div class="sidebar-overlay" (click)="closeSidebar()"></div>
+  }
+
+  <!-- Main Dashboard Content -->
+  <main class="main-content">
+    <div class="dashboard-page">
+      <!-- Background accents -->
+      <div class="bg-shape shape-1"></div>
+      <div class="bg-shape shape-2"></div>
+
+      <div class="dashboard-container">
+        
+        <!-- Top Welcome Banner -->
+        <header class="dashboard-header">
+          <div class="header-content">
+            <h1 class="brand-text">🥗 Meal<span class="brand-highlight">Mind</span></h1>
+            <h1 class="dashboard-title-badge">Dashboard</h1>
+            <h1>Welcome Back!</h1>
+            <p>Here is an overview of your health profile & nutrition metrics.</p>
           </div>
+        </header>
 
-          <div class="stat-card">
-            <div class="stat-icon">👤</div>
-            <div class="stat-info">
-              <span class="stat-label">Gender</span>
-              <span class="stat-value text-capitalize">{{ profile.gender ?? 'Not provided' }}</span>
-            </div>
+        <!-- State: Loading -->
+        @if (loading) {
+          <div class="state-card loading-card">
+            <div class="spinner"></div>
+            <p>Loading your profile...</p>
           </div>
+        }
 
-          <div class="stat-card">
-            <div class="stat-icon">📏</div>
-            <div class="stat-info">
-              <span class="stat-label">Height</span>
-              <span class="stat-value">
-                {{ profile.heightCm ? profile.heightCm + ' cm' : 'Not provided' }}
-              </span>
-            </div>
+        <!-- State: Error -->
+        @if (error) {
+          <div class="state-card error-card">
+            <div class="error-icon">⚠️</div>
+            <p>{{ error }}</p>
           </div>
+        }
 
-          <div class="stat-card">
-            <div class="stat-icon">⚖️</div>
-            <div class="stat-info">
-              <span class="stat-label">Weight</span>
-              <span class="stat-value">
-                {{ profile.weightKg ? profile.weightKg + ' kg' : 'Not provided' }}
-              </span>
+        <!-- State: Profile Content -->
+        @if (profile) {
+          <section class="profile-section">
+            
+            <!-- Welcome Card -->
+            <div class="greeting-card">
+              <div class="avatar-circle">
+                {{ profile.name ? profile.name[0].toUpperCase() : 'U' }}
+              </div>
+              <div class="greeting-text">
+                <h2>Hello, {{ profile.name }}! 👋</h2>
+                <p>Your nutrition profile is active and up to date.</p>
+              </div>
             </div>
-          </div>
 
-          <div class="stat-card full-width">
-            <div class="stat-icon">🥗</div>
-            <div class="stat-info">
-              <span class="stat-label">Diet Preference</span>
-              <span class="stat-value highlight-tag">
-                {{ profile.dietPreference ?? 'Not provided' }}
-              </span>
+            <!-- Metric Grid -->
+            <div class="stats-grid">
+              
+              <div class="stat-card">
+                <div class="stat-icon">🎂</div>
+                <div class="stat-info">
+                  <span class="stat-label">Age</span>
+                  <span class="stat-value">{{ profile.age ?? 'Not provided' }}</span>
+                </div>
+              </div>
+
+              <div class="stat-card">
+                <div class="stat-icon">👤</div>
+                <div class="stat-info">
+                  <span class="stat-label">Gender</span>
+                  <span class="stat-value text-capitalize">{{ profile.gender ?? 'Not provided' }}</span>
+                </div>
+              </div>
+
+              <div class="stat-card">
+                <div class="stat-icon">📏</div>
+                <div class="stat-info">
+                  <span class="stat-label">Height</span>
+                  <span class="stat-value">
+                    {{ profile.heightCm ? profile.heightCm + ' cm' : 'Not provided' }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="stat-card">
+                <div class="stat-icon">⚖️</div>
+                <div class="stat-info">
+                  <span class="stat-label">Weight</span>
+                  <span class="stat-value">
+                    {{ profile.weightKg ? profile.weightKg + ' kg' : 'Not provided' }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="stat-card full-width">
+                <div class="stat-icon">🥗</div>
+                <div class="stat-info">
+                  <span class="stat-label">Diet Preference</span>
+                  <span class="stat-value highlight-tag">
+                    {{ profile.dietPreference ?? 'Not provided' }}
+                  </span>
+                </div>
+              </div>
+
             </div>
-          </div>
+          </section>
+        }
 
-        </div>
-      </section>
-    }
+      </div>
+    </div>
+  </main>
 
-  </div>
 </div>

@@ -1,0 +1,117 @@
+<div class="meal-history-page">
+  <!-- Background accents for design consistency -->
+  <div class="bg-shape shape-1"></div>
+  <div class="bg-shape shape-2"></div>
+
+  <div class="history-container">
+
+    <!-- Header Section -->
+    <header class="page-header">
+      <span class="brand-badge">📅 History & Logs</span>
+      <h1 class="page-title">Meal History</h1>
+      <p class="page-subtitle">Review your past meals and calorie intake over time.</p>
+    </header>
+
+    <!-- State: Loading -->
+    @if (isLoading) {
+      <div class="state-card loading-card">
+        <div class="spinner"></div>
+        <p>Loading your meal history...</p>
+      </div>
+    }
+
+    <!-- State: Error -->
+    @if (errorMessage) {
+      <div class="state-card error-card">
+        <span class="error-icon">⚠️</span>
+        <p>{{ errorMessage }}</p>
+      </div>
+    }
+
+    <!-- State: Empty List -->
+    @if (!isLoading && !errorMessage && meals.length === 0) {
+      <div class="state-card empty-card">
+        <span class="empty-icon">🍽️</span>
+        <h3>No meals logged yet</h3>
+        <p>Your logged meals will show up here once you start tracking.</p>
+      </div>
+    }
+
+    <!-- State: Meals List -->
+    @if (!isLoading && meals.length > 0) {
+      <div class="meal-list">
+
+        @for (meal of meals; track meal.id) {
+          <div class="meal-card"  (click)="viewMeal(meal.id)">
+
+            @if (isLoadingDetails) {
+                <p>Loading meal details...</p>
+            }
+
+            @if (selectedMeal) {
+            <div class="meal-details">
+                <h2>{{ selectedMeal.mealType }} Details</h2>
+                <p>Date: {{ selectedMeal.mealDate }}</p>
+                <p>Total Calories: {{ selectedMeal.totalCalories }} kcal</p>
+                <div class="meal-detail-items">
+
+                @for (item of selectedMeal.items; track item.id) {
+                    <div class="meal-detail-item">
+                    <h3>{{ item.foodName || item.recipeName }}</h3>
+                    <p>{{ item.quantity }} {{ item.unit }}</p>
+
+                    <p>Calories: {{ item.calories }} kcal</p>
+                    <p>Protein: {{ item.protein }} g</p>
+                    <p>Carbs: {{ item.carbohydrates }} g</p>
+                    <p>Fat: {{ item.fat }} g</p>
+
+                    @if (item.confidenceScore !== undefined) {
+                        <p>Confidence:{{ item.confidenceScore }}</p>
+                    }
+                    </div>
+                }
+                </div>
+            </div>
+            }
+
+            <div class="meal-card-top">
+              <div class="meal-header">
+                <span class="type-pill">{{ meal.mealType }}</span>
+                <span class="meal-date">📆 {{ meal.mealDate }}</span>
+              </div>
+
+              <div class="meal-calories">
+                <span class="cal-val">{{ meal.totalCalories }}</span>
+                <span class="cal-unit">kcal</span>
+              </div>
+            </div>
+
+            <div class="meal-items">
+              @for (item of meal.items; track item.id) {
+                <div class="meal-item">
+
+                  <div class="item-info">
+                    <span class="item-name">
+                      {{ item.foodName || item.recipeName }}
+                    </span>
+                    <span class="item-qty">
+                      {{ item.quantity }} {{ item.unit }}
+                    </span>
+                  </div>
+
+                  <span class="item-calories">
+                    {{ item.calories }} kcal
+                  </span>
+
+                </div>
+              }
+            </div>
+
+          </div>
+        }
+
+      </div>
+    }
+
+  </div>
+</div>

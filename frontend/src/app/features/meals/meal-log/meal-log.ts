@@ -1,18 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-
-interface MealItem {
-  foodName: string;
-  quantity: number;
-  unit: string;
-}
-
-interface Meal {
-  mealType: string;
-  mealDate: string;
-  items: MealItem[];
-}
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MealService, MealResponse, MealRequest, MealItemRequest, FoodResponse } from '../meal.service';
 
 @Component({
   selector: 'app-meal-log',
@@ -21,49 +11,168 @@ interface Meal {
   templateUrl: './meal-log.html',
   styleUrl: './meal-log.css'
 })
-export class MealLog {
+export class MealLogComponent implements OnInit {
+  private mealService = inject(MealService);
+  private destroyRef = inject(DestroyRef);
 
-  mealType = 'BREAKFAST';
-  foodName = '';
+  // Data Collections
+  meals: MealResponse[] = [];
+  foodResults: FoodResponse[] = [];
+  selectedFood: FoodResponse | null = null;
+
+  // Form Fields
+  mealType: string = 'BREAKFAST';
+  foodName: string = '';
   quantity: number | null = null;
-  unit = 'pieces';
+  unit: string = 'pieces';
 
-  meals: Meal[] = [];
+  // Status & UI States
+  isLoading: boolean = false;
+  isSaving: boolean = false;
+  errorMessage: string = '';
+  successMessage: string = '';
+  validationError: string = '';
 
-  addFood(): void {
-    if (!this.foodName.trim() || this.quantity === null || this.quantity <= 0) {
+  ngOnInit(): void {
+    this.loadMeals();
+  }
+
+  loadMeals(): void {
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    this.mealService.getMeals()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (mealsData: MealResponse[]) => {
+          this.meals = mealsData || [];
+          this.isLoading = false;
+        },
+        error: (error) => {
+          console.error('Failed to load meals:', error);
+          this.errorMessage = 'Unable to load your meals. Please try again.';
+          this.isLoading = false;
+        }
+      });
+  }
+
+  searchFoods(): void {
+    if (!this.foodName || this.foodName.trim().length < 2) {
+      this.foodResults = [];
       return;
     }
 
-    let meal = this.meals.find(
-      meal => meal.mealType === this.mealType
-    );
-
-    if (!meal) {
-      meal = {
-        mealType: this.mealType,
-        mealDate: new Date().toISOString().split('T')[0],
-        items: []
-      };
-
-      this.meals.push(meal);
-    }
-
-    meal.items.push({
-      foodName: this.foodName.trim(),
-      quantity: this.quantity,
-      unit: this.unit
-    });
-
-    this.foodName = '';
-    this.quantity = null;
+    this.mealService.searchFoods(this.foodName.trim())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (results: FoodResponse[]) => {
+          this.foodResults = results || [];
+        },
+        error: (error) => {
+          console.error('Food search error:', error);
+          this.foodResults = [];
+        }
+      });
   }
 
-  removeFood(meal: Meal, index: number): void {
-    meal.items.splice(index, 1);
+  selectFood(food: FoodResponse): void {
+    this.selectedFood = food;
+    this.foodName = food.name;
+    if (food.servingUnit) {
+      this.unit = food.servingUnit;
+    }
+    this.foodResults = [];
+  }
 
-    if (meal.items.length === 0) {
-      this.meals = this.meals.filter(item => item !== meal);
+  addFood(): void {
+    this.validationError = '';
+    this.successMessage = '';
+    this.errorMessage = '';
+
+    const trimmedName = this.foodName ? this.foodName.trim() : '';
+
+    if (!trimmedName) {
+      this.validationError = 'Please select or enter a food name.';
+      return;
+    }
+
+    if (!this.quantity || this.quantity <= 0) {
+      this.validationError = 'Please enter a valid quantity greater than 0.';
+      return;
+    }
+
+    const itemPayload: MealItemRequest = {
+      foodName: trimmedName,
+      quantity: this.quantity,
+      unit: this.unit
+    };
+
+    if (this.selectedFood && this.selectedFood.name.toLowerCase() === trimmedName.toLowerCase()) {
+      itemPayload.foodId = this.selectedFood.id;
+      if (this.selectedFood.calories != null) {
+        itemPayload.calories = this.selectedFood.calories * this.quantity;
+      }
+      if (this.selectedFood.protein != null) {
+        itemPayload.protein = this.selectedFood.protein * this.quantity;
+      }
+      if (this.selectedFood.carbohydrates != null) {
+        itemPayload.carbohydrates = this.selectedFood.carbohydrates * this.quantity;
+      }
+      if (this.selectedFood.fat != null) {
+        itemPayload.fat = this.selectedFood.fat * this.quantity;
+      }
+    }
+
+    const mealRequest: MealRequest = {
+      mealType: this.mealType,
+      items: [itemPayload]
+    };
+
+    this.isSaving = true;
+
+    this.mealService.createMeal(mealRequest)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (createdMeal: MealResponse) => {
+          this.isSaving = false;
+          this.handleMealCreated(createdMeal);
+          this.resetForm();
+          this.successMessage = 'Food logged successfully!';
+          setTimeout(() => this.successMessage = '', 4000);
+        },
+        error: (error) => {
+          console.error('Failed to create meal:', error);
+          this.isSaving = false;
+          this.errorMessage = 'Failed to log food item. Please try again.';
+        }
+      });
+  }
+
+  handleMealCreated(newMeal: MealResponse): void {
+    const existingIndex = this.meals.findIndex(m => m.id === newMeal.id);
+    if (existingIndex !== -1) {
+      this.meals[existingIndex] = newMeal;
+    } else {
+      this.meals.unshift(newMeal);
+    }
+  }
+
+  resetForm(): void {
+    this.foodName = '';
+    this.quantity = null;
+    this.unit = 'pieces';
+    this.selectedFood = null;
+    this.foodResults = [];
+    this.validationError = '';
+  }
+
+  getMealTypeLabel(type: string): string {
+    switch (type?.toUpperCase()) {
+      case 'BREAKFAST': return '🍳 Breakfast';
+      case 'LUNCH': return '🥗 Lunch';
+      case 'DINNER': return '🍽️ Dinner';
+      case 'SNACK': return '🍎 Snack';
+      default: return type || 'Meal';
     }
   }
 }

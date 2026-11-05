@@ -7,7 +7,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   const token = authService.getToken();
 
-  if (token) {
+  const isAuthRequest =
+  req.url.includes('/api/v1/auth/login') ||
+  req.url.includes('/api/v1/auth/register');
+
+  if (token && !isAuthRequest) {
     const authReq = req.clone({
       setHeaders: {
         Authorization: `Bearer ${token}`
