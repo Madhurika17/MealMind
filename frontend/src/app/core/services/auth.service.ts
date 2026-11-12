@@ -24,6 +24,13 @@ export class AuthService {
       );
   }
 
+  register(details: RegisterRequest): Observable<RegisterResponse> {
+    return this.http.post<RegisterResponse>(
+      `${this.apiUrl}/register`,
+      details
+    );
+  }
+
   getToken(): string | null {
     return localStorage.getItem(this.tokenKey);
   }
@@ -35,4 +42,16 @@ export class AuthService {
   logout(): void {
     localStorage.removeItem(this.tokenKey);
   }
+}
+export interface RegisterRequest {
+  username: string;
+  password: string;
+  name: string;
+}
+
+export interface RegisterResponse {
+  id: number;
+  username: string;
+  name: string;
+  createdAt: string;
 }

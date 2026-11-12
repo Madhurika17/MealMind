@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, DestroyRef } from '@angular/core';
+import {Component,OnInit,inject,DestroyRef,ChangeDetectorRef} from '@angular/core';
 import { ProfileService, UserProfile } from '../../core/services/profile.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive, Router } from '@angular/router';
@@ -15,6 +15,7 @@ export class DashboardComponent implements OnInit {
   private profileService = inject(ProfileService);
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
 
   profile: UserProfile | null = null;
   loading = true;
@@ -39,16 +40,30 @@ export class DashboardComponent implements OnInit {
   }
 
   private loadProfile(): void {
-    this.profileService.getProfile().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (profile) => {
-        this.profile = profile;
-        this.loading = false;
-      },
-      error: (error) => {
-        console.error('Failed to load profile:', error);
-        this.error = 'Unable to load your profile.';
-        this.loading = false;
-      }
-    });
+    console.log('[Dashboard] Starting profile request...');
+    console.log('[Dashboard] Component loading:', this.loading);
+
+    this.profileService.getProfile()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (profile) => {
+          this.profile = profile;
+          this.loading = false;
+
+          this.cdr.markForCheck();
+        },
+
+        error: (error) => {
+            console.error('Failed to load profile:', error);
+            this.error = 'Unable to load your profile.';
+            this.loading = false;
+
+            this.cdr.markForCheck();
+          },
+
+        complete: () => {
+          console.log('[Dashboard] Request completed.');
+        }
+      });
   }
 }

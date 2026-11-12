@@ -22,6 +22,7 @@ export class MealLogComponent implements OnInit {
 
   // Form Fields
   mealType: string = 'BREAKFAST';
+  mealDate: string = new Date().toISOString().split('T')[0]; // Default to today: YYYY-MM-DD
   foodName: string = '';
   quantity: number | null = null;
   unit: string = 'pieces';
@@ -101,30 +102,17 @@ export class MealLogComponent implements OnInit {
       return;
     }
 
+    // Backend expects only entity references and quantity
     const itemPayload: MealItemRequest = {
-      foodName: trimmedName,
+      foodId: this.selectedFood ? this.selectedFood.id : undefined,
       quantity: this.quantity,
       unit: this.unit
     };
 
-    if (this.selectedFood && this.selectedFood.name.toLowerCase() === trimmedName.toLowerCase()) {
-      itemPayload.foodId = this.selectedFood.id;
-      if (this.selectedFood.calories != null) {
-        itemPayload.calories = this.selectedFood.calories * this.quantity;
-      }
-      if (this.selectedFood.protein != null) {
-        itemPayload.protein = this.selectedFood.protein * this.quantity;
-      }
-      if (this.selectedFood.carbohydrates != null) {
-        itemPayload.carbohydrates = this.selectedFood.carbohydrates * this.quantity;
-      }
-      if (this.selectedFood.fat != null) {
-        itemPayload.fat = this.selectedFood.fat * this.quantity;
-      }
-    }
-
     const mealRequest: MealRequest = {
       mealType: this.mealType,
+      mealDate: this.mealDate,
+      inputType: 'MANUAL',
       items: [itemPayload]
     };
 
@@ -146,6 +134,13 @@ export class MealLogComponent implements OnInit {
           this.errorMessage = 'Failed to log food item. Please try again.';
         }
       });
+  }
+
+  // Method required by meal-log.html:119
+  removeFood(meal: any, index: number): void {
+    if (meal && Array.isArray(meal.items)) {
+      meal.items.splice(index, 1);
+    }
   }
 
   handleMealCreated(newMeal: MealResponse): void {

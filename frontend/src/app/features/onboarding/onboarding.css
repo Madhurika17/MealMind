@@ -1,0 +1,209 @@
+:host {
+  --primary: #10b981;
+  --primary-dark: #059669;
+}
+
+.onboarding-page {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: linear-gradient(135deg, #f0fdf4, #e0f2fe);
+  font-family: system-ui, sans-serif;
+}
+
+.onboarding-card {
+  width: 100%;
+  max-width: 560px;
+  padding: 36px;
+  box-sizing: border-box;
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.06);
+}
+
+.brand-badge {
+  display: inline-block;
+  padding: 7px 14px;
+  border-radius: 20px;
+  background: #ecfdf5;
+  color: #047857;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.onboarding-header {
+  margin-top: 28px;
+}
+
+.step-label {
+  color: var(--primary-dark);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.onboarding-header h1 {
+  margin: 8px 0;
+  color: #1f2937;
+  font-size: 27px;
+}
+
+.onboarding-header > p:last-child,
+.step-description {
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.progress-track {
+  height: 7px;
+  margin: 24px 0 30px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #e5e7eb;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 0.25s ease;
+}
+
+.step-content h2 {
+  margin-bottom: 6px;
+  color: #1f2937;
+  font-size: 20px;
+}
+
+.form-group {
+  margin: 20px 0;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  background: white;
+  font-size: 14px;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+}
+
+.form-group small {
+  display: block;
+  margin-top: 7px;
+  color: #6b7280;
+}
+
+.choice-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.choice-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.choice-option:has(input:checked) {
+  border-color: var(--primary);
+  background: #f0fdf4;
+}
+
+.choice-option input {
+  accent-color: var(--primary);
+}
+
+.step-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.back-btn,
+.next-btn {
+  padding: 12px 20px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.back-btn {
+  border: 1px solid #d1d5db;
+  background: white;
+  color: #374151;
+}
+
+.next-btn {
+  border: none;
+  background: var(--primary);
+  color: white;
+}
+
+.next-btn:hover {
+  background: var(--primary-dark);
+}
+
+.back-btn:disabled,
+.next-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.error-message {
+  color: #dc2626;
+  font-size: 13px;
+}
+
+.loading-message {
+  color: #6b7280;
+}
+
+@media (max-width: 520px) {
+  .onboarding-card {
+    padding: 24px;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .onboarding-header h1 {
+    font-size: 23px;
+  }
+}

@@ -1,2 +1,91 @@
-<h1>MealMind Register</h1>
-<p>Register page</p>
+<div class="register-page">
+  <div class="register-card">
+
+    <div class="register-header">
+      <div class="brand-badge">🥗 MealMind</div>
+      <h1>Create your account</h1>
+      <p>Start understanding your nutrition, one meal at a time.</p>
+    </div>
+
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+
+      <div class="form-group">
+        <label for="name">Full name</label>
+        <input
+          id="name"
+          type="text"
+          formControlName="name"
+          placeholder="Enter your full name"
+          autocomplete="name"
+        />
+        @if (registerForm.controls.name.touched && registerForm.controls.name.invalid) {
+          <span class="error-message">Please enter your name.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="username">Email or mobile number</label>
+        <input
+          id="username"
+          type="text"
+          formControlName="username"
+          placeholder="name@example.com"
+          autocomplete="username"
+        />
+        @if (registerForm.controls.username.touched && registerForm.controls.username.invalid) {
+          <span class="error-message">Please enter your email or mobile number.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="input-wrapper">
+          <input
+            id="password"
+            [type]="showPassword ? 'text' : 'password'"
+            formControlName="password"
+            placeholder="At least 8 characters"
+            autocomplete="new-password"
+          />
+          <button type="button" (click)="showPassword = !showPassword">
+            {{ showPassword ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+        @if (registerForm.controls.password.touched && registerForm.controls.password.invalid) {
+          <span class="error-message">Password must be at least 8 characters.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="confirmPassword">Confirm password</label>
+        <div class="input-wrapper">
+          <input
+            id="confirmPassword"
+            [type]="showConfirmPassword ? 'text' : 'password'"
+            formControlName="confirmPassword"
+            placeholder="Enter your password again"
+            autocomplete="new-password"
+          />
+          <button type="button" (click)="showConfirmPassword = !showConfirmPassword">
+            {{ showConfirmPassword ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+      </div>
+
+      @if (errorMessage) {
+        <p class="error-message">{{ errorMessage }}</p>
+      }
+
+      <button type="submit" class="submit-btn" [disabled]="loading">
+        {{ loading ? 'Creating account...' : 'Create account →' }}
+      </button>
+
+    </form>
+
+    <div class="login-link">
+      Already have an account?
+      <a routerLink="/login">Log in</a>
+    </div>
+
+  </div>
+</div>
