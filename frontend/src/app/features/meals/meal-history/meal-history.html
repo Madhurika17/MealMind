@@ -1,18 +1,17 @@
 <div class="meal-history-page">
-  <!-- Background accents for design consistency -->
   <div class="bg-shape shape-1"></div>
   <div class="bg-shape shape-2"></div>
 
   <div class="history-container">
 
-    <!-- Header Section -->
     <header class="page-header">
       <span class="brand-badge">📅 History & Logs</span>
       <h1 class="page-title">Meal History</h1>
-      <p class="page-subtitle">Review your past meals and calorie intake over time.</p>
+      <p class="page-subtitle">
+        Review your meals and understand your nutrition over time.
+      </p>
     </header>
 
-    <!-- State: Loading -->
     @if (isLoading) {
       <div class="state-card loading-card">
         <div class="spinner"></div>
@@ -20,7 +19,6 @@
       </div>
     }
 
-    <!-- State: Error -->
     @if (errorMessage) {
       <div class="state-card error-card">
         <span class="error-icon">⚠️</span>
@@ -28,71 +26,159 @@
       </div>
     }
 
-    <!-- State: Empty List -->
-    @if (!isLoading && !errorMessage && meals.length === 0) {
-      <div class="state-card empty-card">
-        <span class="empty-icon">🍽️</span>
-        <h3>No meals logged yet</h3>
-        <p>Your logged meals will show up here once you start tracking.</p>
-      </div>
-    }
+    @if (!isLoading && !errorMessage) {
+      <!-- Filters -->
+      <section class="history-filters">
 
-    <!-- State: Meals List -->
-    @if (!isLoading && meals.length > 0) {
-      <div class="meal-list">
+        <div class="filter-group">
+          <label for="historyDate">Select Date</label>
+          <input id="historyDate" type="date" [(ngModel)]="selectedDate"/>
+        </div>
+        <div class="filter-group">
+          <label for="mealType">Meal Type</label>
+          <select id="mealType" [(ngModel)]="selectedMealType">
+            <option value="ALL">All Meals</option>
+            <option value="BREAKFAST">Breakfast</option>
+            <option value="LUNCH">Lunch</option>
+            <option value="DINNER">Dinner</option>
+            <option value="SNACK">Snacks</option>
+          </select>
+        </div>
 
-        @for (meal of meals; track meal.id) {
-          <div class="meal-card"  (click)="viewMeal(meal.id)">
+        <button type="button" class="clear-filter-btn" (click)="clearFilters()">
+          Clear Filters
+        </button>
+      </section>
 
-            @if (isLoadingDetails) {
-                <p>Loading meal details...</p>
-            }
+      <!-- Nutrition Summary -->
+      @if (filteredMeals.length > 0) {
+        <section class="history-summary">
+          <h2>Nutrition Summary</h2>
+          <p>
+            Based on {{ filteredMeals.length }}
+            {{ filteredMeals.length === 1 ? 'meal' : 'meals' }}
+          </p>
 
-            @if (selectedMeal) {
-            <div class="meal-details">
-                <h2>{{ selectedMeal.mealType }} Details</h2>
-                <p>Date: {{ selectedMeal.mealDate }}</p>
-                <p>Total Calories: {{ selectedMeal.totalCalories }} kcal</p>
-                <div class="meal-detail-items">
-
-                @for (item of selectedMeal.items; track item.id) {
-                    <div class="meal-detail-item">
-                    <h3>{{ item.foodName || item.recipeName }}</h3>
-                    <p>{{ item.quantity }} {{ item.unit }}</p>
-
-                    <p>Calories: {{ item.calories }} kcal</p>
-                    <p>Protein: {{ item.protein }} g</p>
-                    <p>Carbs: {{ item.carbohydrates }} g</p>
-                    <p>Fat: {{ item.fat }} g</p>
-
-                    @if (item.confidenceScore !== undefined) {
-                        <p>Confidence:{{ item.confidenceScore }}</p>
-                    }
-                    </div>
-                }
-                </div>
+          <div class="history-summary-grid">
+            <div>
+              <span>Calories</span>
+              <strong>{{ totalCalories | number:'1.0-0' }} kcal</strong>
             </div>
-            }
+
+            <div>
+              <span>Protein</span>
+              <strong>{{ totalProtein | number:'1.0-1' }} g</strong>
+            </div>
+
+            <div>
+              <span>Carbs</span>
+              <strong>{{ totalCarbs | number:'1.0-1' }} g</strong>
+            </div>
+
+            <div>
+              <span>Fat</span>
+              <strong>{{ totalFat | number:'1.0-1' }} g</strong>
+            </div>
+
+          </div>
+        </section>
+      }
+
+      <!-- Empty State -->
+      @if (filteredMeals.length === 0) {
+        <div class="state-card empty-card">
+          <span class="empty-icon">🍽️</span>
+          <h3>No meals found</h3>
+          <p>Try changing your filters or log a new meal.</p>
+        </div>
+      }
+
+      <!-- Meal List -->
+      <section class="meal-list">
+
+        @for (meal of filteredMeals; track meal.id) {
+          <article class="meal-card">
 
             <div class="meal-card-top">
               <div class="meal-header">
-                <span class="type-pill">{{ meal.mealType }}</span>
-                <span class="meal-date">📆 {{ meal.mealDate }}</span>
+                <span class="type-pill">
+                  {{ getMealTypeLabel(meal.mealType) }}
+                </span>
+                <span class="meal-date">
+                  📆 {{ meal.mealDate }}
+                </span>
               </div>
 
               <div class="meal-calories">
-                <span class="cal-val">{{ meal.totalCalories }}</span>
+                <span class="cal-val">
+                  {{ meal.totalCalories | number:'1.0-0' }}
+                </span>
                 <span class="cal-unit">kcal</span>
               </div>
             </div>
+            <div class="meal-actions">
+              <button type="button" class="edit-meal-btn" (click)="startEditing(meal); $event.stopPropagation()">
+                Edit Meal
+              </button>
 
+              <button type="button" class="delete-meal-btn" [disabled]="isDeletingMealId === meal.id"(click)="deleteMeal(meal.id); $event.stopPropagation()">
+                {{ isDeletingMealId === meal.id ? 'Deleting...' : 'Delete Meal' }}
+              </button>
+            </div>
+
+            @if (editingMealId === meal.id) {
+              <div class="edit-meal-panel" (click)="$event.stopPropagation()">
+                <h3>Edit Meal</h3>
+
+                <label>Meal Type</label>
+                <select [(ngModel)]="editingMealType">
+                  <option value="BREAKFAST">Breakfast</option>
+                  <option value="LUNCH">Lunch</option>
+                  <option value="DINNER">Dinner</option>
+                  <option value="SNACK">Snack</option>
+                </select>
+
+                <label>Meal Date</label>
+                <input type="date" [(ngModel)]="editingMealDate">
+
+                <h4>Food Items</h4>
+
+                @for (item of editingItems; track item.id; let i = $index) {
+                  <div class="edit-item-row">
+                    <div>
+                      <strong>{{ item.foodName || item.recipeName || item.description }}</strong>
+                      <span>{{ item.unit }}</span>
+                    </div>
+
+                    <input type="number" min="0.1" step="0.1" [(ngModel)]="item.quantity" aria-label="Food quantity">
+                    <button type="button" class="remove-item-btn" (click)="removeEditingItem(i)">
+                      Remove
+                    </button>
+                  </div>
+                }
+
+                @if (editErrorMessage) {
+                  <p class="edit-error">{{ editErrorMessage }}</p>
+                }
+
+                <div class="edit-form-actions">
+                  <button type="button" class="save-edit-btn" [disabled]="isSavingEdit" (click)="saveMealChanges(meal)">
+                    {{ isSavingEdit ? 'Saving...' : 'Save Changes' }}
+                  </button>
+
+                  <button type="button" class="cancel-edit-btn" (click)="cancelEditing()">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            }
             <div class="meal-items">
               @for (item of meal.items; track item.id) {
                 <div class="meal-item">
 
                   <div class="item-info">
                     <span class="item-name">
-                      {{ item.foodName || item.recipeName }}
+                      {{ item.foodName || item.recipeName || item.description }}
                     </span>
                     <span class="item-qty">
                       {{ item.quantity }} {{ item.unit }}
@@ -100,17 +186,89 @@
                   </div>
 
                   <span class="item-calories">
-                    {{ item.calories }} kcal
+                    {{ item.calories | number:'1.0-0' }} kcal
                   </span>
 
                 </div>
               }
             </div>
 
+            <button type="button" class="view-details-btn" (click)="viewMeal(meal.id)">
+              View Nutrition Details →
+            </button>
+          </article>
+        }
+      </section>
+    }
+
+    <!-- Meal Details -->
+    @if (isLoadingDetails) {
+      <div class="state-card loading-card">
+        <div class="spinner"></div>
+        <p>Loading meal details...</p>
+      </div>
+    }
+
+    @if (selectedMeal) {
+      <section class="meal-details-panel">
+
+        <div class="details-header">
+          <div>
+            <span class="type-pill">
+              {{ getMealTypeLabel(selectedMeal.mealType) }}
+            </span>
+            <h2>Meal Nutrition Details</h2>
+            <p>{{ selectedMeal.mealDate }}</p>
+          </div>
+
+          <button type="button" class="close-details-btn" (click)="closeDetails()">
+            ✕
+          </button>
+        </div>
+
+        
+        <div class="details-summary">
+          <div>
+            <span>Calories</span>
+            <strong>
+              {{ selectedMeal.totalCalories | number:'1.0-0' }} kcal
+            </strong>
+          </div>
+          <div>
+            <span>Protein</span>
+            <strong>{{ selectedMealProtein | number:'1.0-1' }} g</strong>
+          </div>
+          <div>
+            <span>Carbs</span>
+            <strong>{{ selectedMealCarbs | number:'1.0-1' }} g</strong>
+          </div>
+          <div>
+            <span>Fat</span>
+            <strong>{{ selectedMealFat | number:'1.0-1' }} g</strong>
+          </div>
+        </div>
+
+        <h3>Food Breakdown</h3>
+
+        @for (item of selectedMeal.items; track item.id) {
+          <div class="detail-food-item">
+            <div>
+              <strong>
+                {{ item.foodName || item.recipeName || item.description }}
+              </strong>
+              <span>{{ item.quantity }} {{ item.unit }}</span>
+            </div>
+
+            <div class="detail-macros">
+              <span>{{ item.calories | number:'1.0-0' }} kcal</span>
+              <span>Protein: {{ item.protein | number:'1.0-1' }} g</span>
+              <span>Carbs: {{ item.carbohydrates | number:'1.0-1' }} g</span>
+              <span>Fat: {{ item.fat | number:'1.0-1' }} g</span>
+            </div>
           </div>
         }
 
-      </div>
+      </section>
     }
 
   </div>

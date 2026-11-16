@@ -216,4 +216,69 @@ public class MealService {
                 item.getConfidenceScore()
         );
     }
+
+    @Transactional
+    public MealResponse updateMeal(Long userId, Long mealId, MealRequest request) {
+
+        Meal meal = mealRepository.findByIdAndUserId(mealId, userId)
+            .orElseThrow(() -> new MealNotFoundException(mealId));
+
+        meal.setMealType(request.mealType());
+        meal.setMealDate(request.mealDate());
+        meal.setInputType(request.inputType());
+        meal.setRawInput(request.rawInput());
+
+        // Remove the old items. Orphan removal deletes them from the database.
+        meal.getItems().clear();
+        double totalCalories = 0.0;
+
+        for (MealItemRequest requestItem : request.items()) {
+                MealItem mealItem = new MealItem();
+
+                mealItem.setMeal(meal);
+                mealItem.setQuantity(requestItem.quantity());
+                mealItem.setUnit(requestItem.unit());
+
+                if (requestItem.foodId() != null) {
+                        Food food = foodRepository.findById(requestItem.foodId())
+                                .orElseThrow(() ->new IllegalArgumentException("Food not found"));
+                        mealItem.setFood(food);
+
+                        double ratio = requestItem.quantity() / food.getServingQuantity();
+
+                        mealItem.setCalories(food.getCalories() * ratio);
+                        mealItem.setProtein(food.getProtein() * ratio);
+                        mealItem.setCarbohydrates(food.getCarbohydrates() * ratio);
+                        mealItem.setFat(food.getFat() * ratio);
+
+                } else {
+                        Recipe recipe = recipeRepository
+                                .findById(requestItem.recipeId())
+                                .orElseThrow(() ->new IllegalArgumentException("Recipe not found"));
+
+                        mealItem.setRecipe(recipe);
+
+                        var nutrition = recipeNutritionService.calculateForRecipe(recipe.getId());
+
+                        double multiplier = requestItem.quantity();
+
+                        mealItem.setCalories(nutrition.calories() * multiplier);
+                        mealItem.setProtein(nutrition.protein() * multiplier);
+                        mealItem.setCarbohydrates(nutrition.carbohydrates() * multiplier);
+                        mealItem.setFat(nutrition.fat() * multiplier);
+                }
+
+                totalCalories += mealItem.getCalories();
+                meal.getItems().add(mealItem);
+        }
+
+        meal.setTotalCalories(totalCalories);
+        return toResponse(mealRepository.save(meal));
+        }    
+
+    @Transactional
+        public void deleteMeal(Long userId, Long mealId) {
+        Meal meal = mealRepository.findByIdAndUserId(mealId, userId).orElseThrow(() -> new MealNotFoundException(mealId));
+        mealRepository.delete(meal);
+    }
 }

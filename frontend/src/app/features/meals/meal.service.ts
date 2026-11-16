@@ -45,6 +45,14 @@ export interface MealResponse {
   items: MealItemResponse[];
 }
 
+export interface DailyNutritionResponse {
+  date: string;
+  totalCalories: number;
+  protein: number;
+  carbohydrates: number;
+  fat: number;
+}
+
 export interface FoodResponse {
   id: number;
   name: string;
@@ -73,6 +81,10 @@ export class MealService {
     return this.api.get<MealResponse[]>('/meals');
   }
 
+  getDailyNutrition(date: string): Observable<DailyNutritionResponse> {
+    return this.api.get<DailyNutritionResponse>(`/nutrition/daily?date=${encodeURIComponent(date)}`);
+  }
+
   getMeal(mealId: number): Observable<MealResponse> {
     return this.api.get<MealResponse>(`/meals/${mealId}`);
   }
@@ -83,5 +95,12 @@ export class MealService {
 
   getFoods(): Observable<FoodResponse[]> {
     return this.api.get<FoodResponse[]>('/foods');
+  }
+  updateMeal(mealId: number, request: MealRequest): Observable<MealResponse> {
+    return this.api.put<MealResponse>(`/meals/${mealId}`, request);
+  }
+
+  deleteMeal(mealId: number): Observable<void> {
+    return this.api.delete<void>(`/meals/${mealId}`);
   }
 }

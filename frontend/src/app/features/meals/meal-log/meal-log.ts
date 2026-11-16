@@ -2,7 +2,13 @@ import { Component, OnInit, inject, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MealService, MealResponse, MealRequest, MealItemRequest, FoodResponse } from '../meal.service';
+import {MealService, MealResponse, MealRequest, MealItemRequest, FoodResponse} from '../meal.service';
+
+interface DraftMealItem {
+  food: FoodResponse;
+  quantity: number;
+  unit: string;
+}
 
 @Component({
   selector: 'app-meal-log',
@@ -15,27 +21,66 @@ export class MealLogComponent implements OnInit {
   private mealService = inject(MealService);
   private destroyRef = inject(DestroyRef);
 
-  // Data Collections
   meals: MealResponse[] = [];
   foodResults: FoodResponse[] = [];
   selectedFood: FoodResponse | null = null;
-
-  // Form Fields
-  mealType: string = 'BREAKFAST';
-  mealDate: string = new Date().toISOString().split('T')[0]; // Default to today: YYYY-MM-DD
-  foodName: string = '';
+  draftItems: DraftMealItem[] = [];
+  mealType = 'BREAKFAST';
+  mealDate = this.getTodayDate();
+  foodName = '';
   quantity: number | null = null;
-  unit: string = 'pieces';
-
-  // Status & UI States
-  isLoading: boolean = false;
-  isSaving: boolean = false;
-  errorMessage: string = '';
-  successMessage: string = '';
-  validationError: string = '';
+  unit = '';
+  isLoading = false;
+  isSearching = false;
+  isSaving = false;
+  errorMessage = '';
+  successMessage = '';
+  validationError = '';
 
   ngOnInit(): void {
     this.loadMeals();
+  }
+
+  private getTodayDate(): string {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  get selectedDateMeals(): MealResponse[] {
+    return this.meals.filter(meal => meal.mealDate === this.historyDate);
+  }
+
+  get draftTotalCalories(): number {
+    return this.draftItems.reduce((total, item) => total + this.getItemCalories(item),0);
+  }
+
+  get draftTotalProtein(): number {
+    return this.draftItems.reduce((total, item) => total + this.getItemMacro(item, 'protein'),0);
+  }
+
+  get draftTotalCarbs(): number {
+    return this.draftItems.reduce((total, item) => total + this.getItemMacro(item, 'carbohydrates'),0);
+  }
+
+  get draftTotalFat(): number {
+    return this.draftItems.reduce((total, item) => total + this.getItemMacro(item, 'fat'),0);
+  }
+
+  private getItemRatio(item: DraftMealItem): number {
+    return item.quantity / item.food.servingQuantity;
+  }
+
+  getItemCalories(item: DraftMealItem): number {
+    return item.food.calories * this.getItemRatio(item);
+  }
+
+  getItemMacro(
+    item: DraftMealItem, macro: 'protein' | 'carbohydrates' | 'fat'
+  ): number {
+    return item.food[macro] * this.getItemRatio(item);
   }
 
   loadMeals(): void {
@@ -45,8 +90,8 @@ export class MealLogComponent implements OnInit {
     this.mealService.getMeals()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (mealsData: MealResponse[]) => {
-          this.meals = mealsData || [];
+        next: (meals) => {
+          this.meals = meals || [];
           this.isLoading = false;
         },
         error: (error) => {
@@ -56,22 +101,36 @@ export class MealLogComponent implements OnInit {
         }
       });
   }
+  historyDate = this.getTodayDate();
+
+  onFoodNameChange(): void {
+    this.selectedFood = null;
+    this.unit = '';
+    this.quantity = null;
+    this.searchFoods();
+  }
 
   searchFoods(): void {
-    if (!this.foodName || this.foodName.trim().length < 2) {
+    const query = this.foodName.trim();
+
+    if (query.length < 2) {
       this.foodResults = [];
+      this.isSearching = false;
       return;
     }
 
-    this.mealService.searchFoods(this.foodName.trim())
+    this.isSearching = true;
+    this.mealService.searchFoods(query)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (results: FoodResponse[]) => {
+        next: (results) => {
           this.foodResults = results || [];
+          this.isSearching = false;
         },
         error: (error) => {
           console.error('Food search error:', error);
           this.foodResults = [];
+          this.isSearching = false;
         }
       });
   }
@@ -79,41 +138,66 @@ export class MealLogComponent implements OnInit {
   selectFood(food: FoodResponse): void {
     this.selectedFood = food;
     this.foodName = food.name;
-    if (food.servingUnit) {
-      this.unit = food.servingUnit;
-    }
+    this.quantity = food.servingQuantity;
+    this.unit = food.servingUnit;
     this.foodResults = [];
+    this.validationError = '';
   }
 
   addFood(): void {
     this.validationError = '';
-    this.successMessage = '';
-    this.errorMessage = '';
-
-    const trimmedName = this.foodName ? this.foodName.trim() : '';
-
-    if (!trimmedName) {
-      this.validationError = 'Please select or enter a food name.';
+    if (!this.selectedFood) {
+      this.validationError = 'Please select a food from the search results.';
       return;
     }
-
-    if (!this.quantity || this.quantity <= 0) {
+    if (
+      this.quantity === null ||
+      !Number.isFinite(this.quantity) ||
+      this.quantity <= 0
+    ) {
       this.validationError = 'Please enter a valid quantity greater than 0.';
       return;
     }
 
-    // Backend expects only entity references and quantity
-    const itemPayload: MealItemRequest = {
-      foodId: this.selectedFood ? this.selectedFood.id : undefined,
+    const draftItem: DraftMealItem = {
+      food: this.selectedFood,
       quantity: this.quantity,
-      unit: this.unit
+      unit: this.selectedFood.servingUnit
     };
+
+    this.draftItems.push(draftItem);
+    this.foodName = '';
+    this.quantity = null;
+    this.unit = '';
+    this.selectedFood = null;
+    this.foodResults = [];
+  }
+
+  removeDraftItem(index: number): void {
+    this.draftItems.splice(index, 1);
+  }
+
+  saveMeal(): void {
+    this.validationError = '';
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    if (this.draftItems.length === 0) {
+      this.validationError = 'Please add at least one food item.';
+      return;
+    }
+
+    const items: MealItemRequest[] = this.draftItems.map(item => ({
+      foodId: item.food.id,
+      quantity: item.quantity,
+      unit: item.unit
+    }));
 
     const mealRequest: MealRequest = {
       mealType: this.mealType,
       mealDate: this.mealDate,
       inputType: 'MANUAL',
-      items: [itemPayload]
+      items
     };
 
     this.isSaving = true;
@@ -121,41 +205,25 @@ export class MealLogComponent implements OnInit {
     this.mealService.createMeal(mealRequest)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (createdMeal: MealResponse) => {
-          this.isSaving = false;
-          this.handleMealCreated(createdMeal);
+        next: (createdMeal) => {
+          this.meals.unshift(createdMeal);
+          this.draftItems = [];
           this.resetForm();
-          this.successMessage = 'Food logged successfully!';
-          setTimeout(() => this.successMessage = '', 4000);
+          this.isSaving = false;
+          this.successMessage = 'Your meal has been saved successfully!';
         },
         error: (error) => {
-          console.error('Failed to create meal:', error);
+          console.error('Failed to save meal:', error);
           this.isSaving = false;
-          this.errorMessage = 'Failed to log food item. Please try again.';
+          this.errorMessage = 'Failed to save your meal. Please try again.';
         }
       });
-  }
-
-  // Method required by meal-log.html:119
-  removeFood(meal: any, index: number): void {
-    if (meal && Array.isArray(meal.items)) {
-      meal.items.splice(index, 1);
-    }
-  }
-
-  handleMealCreated(newMeal: MealResponse): void {
-    const existingIndex = this.meals.findIndex(m => m.id === newMeal.id);
-    if (existingIndex !== -1) {
-      this.meals[existingIndex] = newMeal;
-    } else {
-      this.meals.unshift(newMeal);
-    }
   }
 
   resetForm(): void {
     this.foodName = '';
     this.quantity = null;
-    this.unit = 'pieces';
+    this.unit = '';
     this.selectedFood = null;
     this.foodResults = [];
     this.validationError = '';

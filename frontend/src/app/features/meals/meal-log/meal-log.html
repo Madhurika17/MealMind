@@ -1,132 +1,233 @@
 <div class="meal-log-page">
-  <!-- Decorative background accents -->
   <div class="bg-shape shape-1"></div>
   <div class="bg-shape shape-2"></div>
 
   <div class="meal-log-container">
-    
-    <!-- Page Header -->
     <header class="page-header">
       <h1 class="page-title">Log Your Meal</h1>
-      <p class="page-subtitle">Add the food you have eaten today to keep your tracker up to date.</p>
+      <p class="page-subtitle">
+        Add all the foods in your meal and track their nutrition together.
+      </p>
     </header>
 
-    <!-- Section 1: Add Food Form -->
+    <!-- Meal Details -->
     <section class="meal-entry-card">
       <div class="card-header">
-        <h2><span>➕</span> Add Food</h2>
+        <h2>🥗 Create a Meal</h2>
       </div>
 
       <div class="form-grid">
-        <!-- Meal Type -->
         <div class="form-group">
           <label for="mealType">Meal Type</label>
-          <div class="input-wrapper">
-            <select id="mealType" [(ngModel)]="mealType">
-              <option value="BREAKFAST">🍳 Breakfast</option>
-              <option value="LUNCH">🥗 Lunch</option>
-              <option value="DINNER">🍽️ Dinner</option>
-              <option value="SNACK">🍎 Snack</option>
-            </select>
-          </div>
+          <select id="mealType" [(ngModel)]="mealType">
+            <option value="BREAKFAST">🍳 Breakfast</option>
+            <option value="LUNCH">🥗 Lunch</option>
+            <option value="DINNER">🍽️ Dinner</option>
+            <option value="SNACK">🍎 Snack</option>
+          </select>
         </div>
-
-        <!-- Food Name -->
         <div class="form-group">
+          <label for="mealDate">Meal Date</label>
+          <input id="mealDate" type="date" [(ngModel)]="historyDate"/>
+        </div>
+      </div>
+      <div class="food-entry-heading">
+        <h3>Add Food Items</h3>
+        <p>Search for a food and add its quantity.</p>
+      </div>
+
+      <div class="form-grid">
+
+        <div class="form-group food-search-group">
           <label for="foodName">Food Name</label>
+
           <div class="input-wrapper">
-            <input
-              id="foodName" type="text" [(ngModel)]="foodName" 
-              (input)="searchFoods()" placeholder="e.g. Roti, Paneer Tikka" autocomplete="off"
-            />
+            <input id="foodName" type="text" [(ngModel)]="foodName" (ngModelChange)="onFoodNameChange()"
+              placeholder="e.g. Roti, Dal, Paneer" autocomplete="off"/>
+
+            @if (isSearching) {
+              <span class="search-status">Searching...</span>
+            }
+
             @if (foodResults.length > 0) {
               <div class="food-results">
-                @for (food of foodResults; track food.name) {
-                  <button type="button" (click)="selectFood(food)" class="food-result">
+                @for (food of foodResults; track food.id) {
+                  <button type="button" class="food-result" (click)="selectFood(food)">
                     <span>{{ food.name }}</span>
-                    <span>{{ food.calories }} kcal / {{ food.servingQuantity }} {{ food.servingUnit }}</span>
+                    <span>
+                      {{ food.calories }} kcal /
+                      {{ food.servingQuantity }}
+                      {{ food.servingUnit }}
+                    </span>
                   </button>
                 }
               </div>
             }
           </div>
         </div>
-
-        <!-- Quantity -->
         <div class="form-group">
           <label for="quantity">Quantity</label>
-          <div class="input-wrapper">
-            <input id="quantity" type="number"
-              [(ngModel)]="quantity" min="0" step="0.1" placeholder="e.g. 2"
-            />
-          </div>
+          <input id="quantity" type="number" [(ngModel)]="quantity" min="0.1"
+            step="0.1" placeholder="Select a food first" [disabled]="!selectedFood"/>
         </div>
 
-        <!-- Unit -->
         <div class="form-group">
-          <label for="unit">Unit</label>
-          <div class="input-wrapper">
-            <select id="unit" [(ngModel)]="unit">
-              <option value="pieces">Pieces</option>
-              <option value="bowl">Bowl</option>
-              <option value="cup">Cup</option>
-              <option value="gram">Grams (g)</option>
-              <option value="ml">Milliliters (ml)</option>
-            </select>
-          </div>
+          <label for="unit">Serving Unit</label>
+          <input id="unit" type="text" [value]="unit" placeholder="Select a food first" readonly/>
         </div>
       </div>
 
-      <button type="button" class="add-btn" (click)="addFood()">
-        <span>Add Food Item</span>
-      </button>
-    </section>
-
-    <!-- Section 2: Logged Meals List -->
-    <section class="logged-meals-section">
-      <div class="section-header">
-        <h2>Today's Meals</h2>
-      </div>
-
-      @if (meals.length === 0) {
-        <div class="empty-state">
-          <span class="empty-icon">🍽️</span>
-          <p>No food logged yet today. Add your first item above!</p>
+      @if (selectedFood) {
+        <div class="selected-food-preview">
+          <span>
+            Selected: <strong>{{ selectedFood.name }}</strong>
+          </span>
+          <span>
+            {{ selectedFood.calories }} kcal per
+            {{ selectedFood.servingQuantity }}
+            {{ selectedFood.servingUnit }}
+          </span>
         </div>
       }
+      <button type="button" class="add-btn" (click)="addFood()" [disabled]="!selectedFood">
+        + Add Food to Meal
+      </button>
 
-      @for (meal of meals; track meal) {
-        <div class="meal-card">
-          <div class="meal-card-header">
-            <h3>{{ meal.mealType }}</h3>
-            <span class="item-count">{{ meal.items.length }} {{ meal.items.length === 1 ? 'item' : 'items' }}</span>
+      <!-- Draft Food Items -->
+      @if (draftItems.length > 0) {
+
+        <div class="draft-section">
+
+          <div class="draft-heading">
+            <h3>Food Items in This Meal</h3>
+            <span>{{ draftItems.length }} items</span>
           </div>
 
-          <div class="meal-items-list">
-            @for (item of meal.items; track $index; let i = $index) {
-              <div class="meal-item">
-                <div class="item-details">
-                  <span class="item-name">{{ item.foodName }}</span>
-                  <span class="item-qty">{{ item.quantity }} {{ item.unit }}</span>
-                  <span *ngIf="meal.totalCalories !== undefined">
-                    {{ meal.totalCalories }} kcal
+          <div class="draft-list">
+
+            @for (item of draftItems; track $index; let i = $index) {
+              <div class="draft-item">
+                <div class="draft-item-info">
+                  <strong>{{ item.food.name }}</strong>
+                  <span>
+                    {{ item.quantity }} {{ item.unit }}
                   </span>
                 </div>
 
-                <button
-                  type="button"
-                  class="remove-btn"
-                  (click)="removeFood(meal, i)"
-                  title="Remove item"
-                >
-                  🗑️
-                </button>
+                <div class="draft-item-right">
+                  <strong>
+                    {{ getItemCalories(item) | number:'1.0-0' }} kcal
+                  </strong>
+
+                  <button type="button" class="remove-btn" (click)="removeDraftItem(i)" aria-label="Remove food item">
+                    ✕
+                  </button>
+                </div>
               </div>
             }
+          </div>
+
+          <!-- Nutrition Preview -->
+          <div class="nutrition-preview">
+            <h3>Meal Nutrition Summary</h3>
+            <div class="nutrition-preview-grid">
+              <div>
+                <span>Calories</span>
+                <strong>
+                  {{ draftTotalCalories | number:'1.0-0' }} kcal
+                </strong>
+              </div>
+              <div>
+                <span>Protein</span>
+                <strong>
+                  {{ draftTotalProtein | number:'1.0-1' }} g
+                </strong>
+              </div>
+              <div>
+                <span>Carbs</span>
+                <strong>
+                  {{ draftTotalCarbs | number:'1.0-1' }} g
+                </strong>
+              </div>
+              <div>
+                <span>Fat</span>
+                <strong>
+                  {{ draftTotalFat | number:'1.0-1' }} g
+                </strong>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="save-meal-btn" (click)="saveMeal()" [disabled]="isSaving">
+            {{ isSaving ? 'Saving Meal...' : 'Save Meal' }}
+          </button>
+        </div>
+      }
+      @if (validationError) {
+        <p class="message error-message">{{ validationError }}</p>
+      }
+      @if (errorMessage) {
+        <p class="message error-message">{{ errorMessage }}</p>
+      }
+      @if (successMessage) {
+        <p class="message success-message">{{ successMessage }}</p>
+      }
+    </section>
+
+    <!-- Saved Meals -->
+    <section class="logged-meals-section">
+      <div class="section-header">
+        <h2>Logged Meals</h2>
+      </div>
+      <div class="form-group date-filter">
+        <label for="historyDate">View meals for</label>
+        <input id="historyDate" type="date" [(ngModel)]="historyDate"/>
+      </div>
+
+      @if (isLoading) {
+        <div class="empty-state">
+          Loading your meals...
+        </div>
+      }
+      @if (!isLoading && selectedDateMeals.length === 0) {
+        <div class="empty-state">
+          <span class="empty-icon">🍽️</span>
+          <p>No meals logged for this date.</p>
+        </div>
+      }
+      @for (meal of selectedDateMeals; track meal.id) {
+        <div class="meal-card">
+          <div class="meal-card-header">
+            <h3>{{ getMealTypeLabel(meal.mealType) }}</h3>
+            <span class="item-count">
+              {{ meal.items.length }}
+              {{ meal.items.length === 1 ? 'item' : 'items' }}
+            </span>
+          </div>
+          <div class="meal-items-list">
+            @for (item of meal.items; track item.id) {
+              <div class="meal-item">
+                <div class="item-details">
+                  <span class="item-name">
+                    {{ item.foodName || item.recipeName || item.description }}
+                  </span>
+                  <span class="item-qty">
+                    {{ item.quantity }} {{ item.unit }}
+                  </span>
+                </div>
+                <span class="item-calories">
+                  {{ item.calories | number:'1.0-0' }} kcal
+                </span>
+              </div>
+            }
+          </div>
+          <div class="saved-meal-total">
+            <span>Total Calories</span>
+            <strong>
+              {{ meal.totalCalories | number:'1.0-0' }} kcal
+            </strong>
           </div>
         </div>
       }
     </section>
-
   </div>
 </div>

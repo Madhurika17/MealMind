@@ -61,4 +61,20 @@ public class MealController {
                 mealService.getMeal(userId, mealId)
         );
     }
+    
+    @PutMapping("/{mealId}")
+    public ResponseEntity<MealResponse> updateMeal(Authentication authentication,@PathVariable Long mealId, @Valid @RequestBody MealRequest request) {
+
+        Long userId = Long.valueOf(authentication.getName());
+        return ResponseEntity.ok(
+        mealService.updateMeal(userId, mealId, request));
+}
+
+    @DeleteMapping("/{mealId}")
+    public ResponseEntity<Void> deleteMeal(Authentication authentication,@PathVariable Long mealId) {
+
+        Long userId = Long.valueOf(authentication.getName());
+        mealService.deleteMeal(userId, mealId);
+        return ResponseEntity.noContent().build();
+    }
 }

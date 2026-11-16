@@ -77,105 +77,208 @@
   <!-- Main Dashboard Content -->
   <main class="main-content">
     <div class="dashboard-page">
-      <!-- Background accents -->
       <div class="bg-shape shape-1"></div>
       <div class="bg-shape shape-2"></div>
 
       <div class="dashboard-container">
-        
-        <!-- Top Welcome Banner -->
+
+        <!-- Dashboard Header -->
         <header class="dashboard-header">
-          <div class="header-content">
-            <h1 class="brand-text">🥗 Meal<span class="brand-highlight">Mind</span></h1>
-            <h1 class="dashboard-title-badge">Dashboard</h1>
-            <h1>Welcome Back!</h1>
-            <p>Here is an overview of your health profile & nutrition metrics.</p>
-          </div>
+          <div class="dashboard-title-badge">Dashboard</div>
+          <h1>{{ todayLabel }}</h1>
+          <p>Your daily nutrition overview.</p>
         </header>
 
-        <!-- State: Loading -->
-        @if (loading) {
-          <div class="state-card loading-card">
-            <div class="spinner"></div>
-            <p>Loading your profile...</p>
+        <!-- Greeting -->
+        <section class="greeting-card">
+          <div class="avatar-circle">
+            {{ profile?.name ? profile!.name[0].toUpperCase() : 'U' }}
           </div>
-        }
 
-        <!-- State: Error -->
-        @if (error) {
-          <div class="state-card error-card">
-            <div class="error-icon">⚠️</div>
-            <p>{{ error }}</p>
+          <div class="greeting-text">
+            <h2>Hello, {{ profile?.name || 'there' }}! 👋</h2>
+            <p>Ready to keep track of your nutrition today?</p>
           </div>
-        }
+        </section>
 
-        <!-- State: Profile Content -->
-        @if (profile) {
-          <section class="profile-section">
-            
-            <!-- Welcome Card -->
-            <div class="greeting-card">
-              <div class="avatar-circle">
-                {{ profile.name ? profile.name[0].toUpperCase() : 'U' }}
+        <!-- Log Meal Action -->
+        <section class="log-meal-section">
+          <div>
+            <h2>Track your food</h2>
+            <p>Record what you've eaten today.</p>
+          </div>
+
+          <button routerLink="/meal-log" class="log-meal-button">
+            <span>＋</span> Log Today's Meal
+          </button>
+        </section>
+
+        <!-- Today's Nutrition -->
+        <section class="dashboard-section">
+          <div class="section-heading">
+            <div>
+              <h2>Today's Nutrition</h2>
+              <p>Your calories and macronutrients for today.</p>
+            </div>
+          </div>
+
+          @if (nutritionLoading) {
+            <div class="state-card loading-card">
+              <div class="spinner"></div>
+              <p>Loading nutrition summary...</p>
+            </div>
+          } @else if (nutritionError) {
+            <div class="state-card error-card">
+              <p>{{ nutritionError }}</p>
+            </div>
+          } @else {
+            <div class="nutrition-card">
+
+              <!-- Calories -->
+              <div class="calorie-summary">
+                <div>
+                  <span class="nutrition-label">Calories consumed</span>
+                  <div class="calorie-value">
+                    {{ nutrition?.totalCalories ?? 0 }} <span>kcal</span>
+                  </div>
+                </div>
+
+                @if (profile?.dailyCalorieTarget) {
+                  <div class="calorie-target">
+                    <span>Daily target</span>
+                    <strong>{{ profile?.dailyCalorieTarget }} kcal</strong>
+                  </div>
+                }
               </div>
-              <div class="greeting-text">
-                <h2>Hello, {{ profile.name }}! 👋</h2>
-                <p>Your nutrition profile is active and up to date.</p>
+
+              @if (profile?.dailyCalorieTarget) {
+                <div class="progress-track">
+                  <div
+                    class="progress-fill calorie-progress"
+                    [style.width.%]="calorieProgress">
+                  </div>
+                </div>
+                <p class="progress-caption">
+                  {{ calorieProgress.toFixed(0) }}% of your daily calorie target
+                </p>
+              } @else {
+                <p class="progress-caption">
+                  Add a daily calorie target to your profile to track your progress.
+                </p>
+              }
+
+              <!-- Macronutrients -->
+              <div class="macro-grid">
+
+                <div class="macro-card">
+                  <div class="macro-heading">
+                    <span>Protein</span>
+                    <strong>{{ nutrition?.protein ?? 0 }} g</strong>
+                  </div>
+                  <div class="progress-track">
+                    <div
+                      class="progress-fill protein-progress"
+                      [style.width.%]="macroShare(nutrition?.protein)">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="macro-card">
+                  <div class="macro-heading">
+                    <span>Carbs</span>
+                    <strong>{{ nutrition?.carbohydrates ?? 0 }} g</strong>
+                  </div>
+                  <div class="progress-track">
+                    <div
+                      class="progress-fill carbs-progress"
+                      [style.width.%]="macroShare(nutrition?.carbohydrates)">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="macro-card">
+                  <div class="macro-heading">
+                    <span>Fat</span>
+                    <strong>{{ nutrition?.fat ?? 0 }} g</strong>
+                  </div>
+                  <div class="progress-track">
+                    <div
+                      class="progress-fill fat-progress"
+                      [style.width.%]="macroShare(nutrition?.fat)">
+                    </div>
+                  </div>
+                </div>
+
               </div>
             </div>
+          }
+        </section>
 
-            <!-- Metric Grid -->
-            <div class="stats-grid">
-              
-              <div class="stat-card">
-                <div class="stat-icon">🎂</div>
-                <div class="stat-info">
-                  <span class="stat-label">Age</span>
-                  <span class="stat-value">{{ profile.age ?? 'Not provided' }}</span>
-                </div>
-              </div>
+        <!-- Today's Meals -->
+        <section class="dashboard-section">
+          <div class="section-heading">
+            <div>
+              <h2>Today's Meals</h2>
+              <p>Everything you've logged today.</p>
+            </div>
+          </div>
 
-              <div class="stat-card">
-                <div class="stat-icon">👤</div>
-                <div class="stat-info">
-                  <span class="stat-label">Gender</span>
-                  <span class="stat-value text-capitalize">{{ profile.gender ?? 'Not provided' }}</span>
-                </div>
-              </div>
+          @if (mealsLoading) {
+            <div class="state-card loading-card">
+              <div class="spinner"></div>
+              <p>Loading today's meals...</p>
+            </div>
+          } @else if (mealsError) {
+            <div class="state-card error-card">
+              <p>{{ mealsError }}</p>
+            </div>
+          } @else if (todayMeals.length === 0) {
+            <div class="empty-meals-card">
+              <h3>No meals logged today</h3>
+              <p>Your meals will appear here once you start logging them.</p>
+            </div>
+          } @else {
+            <div class="meal-groups">
+              @for (group of groupedMeals; track group.type) {
+                <div class="meal-group">
+                  <div class="meal-group-heading">
+                    <h3>{{ group.type }}</h3>
+                    <span>{{ group.meals.length }} meal(s)</span>
+                  </div>
 
-              <div class="stat-card">
-                <div class="stat-icon">📏</div>
-                <div class="stat-info">
-                  <span class="stat-label">Height</span>
-                  <span class="stat-value">
-                    {{ profile.heightCm ? profile.heightCm + ' cm' : 'Not provided' }}
-                  </span>
-                </div>
-              </div>
+                  @for (meal of group.meals; track meal.id) {
+                    <div class="today-meal-card">
 
-              <div class="stat-card">
-                <div class="stat-icon">⚖️</div>
-                <div class="stat-info">
-                  <span class="stat-label">Weight</span>
-                  <span class="stat-value">
-                    {{ profile.weightKg ? profile.weightKg + ' kg' : 'Not provided' }}
-                  </span>
-                </div>
-              </div>
+                      <div class="today-meal-header">
+                        <strong>{{ meal.mealType }}</strong>
+                        <span>{{ meal.totalCalories ?? 0 }} kcal</span>
+                      </div>
 
-              <div class="stat-card full-width">
-                <div class="stat-icon">🥗</div>
-                <div class="stat-info">
-                  <span class="stat-label">Diet Preference</span>
-                  <span class="stat-value highlight-tag">
-                    {{ profile.dietPreference ?? 'Not provided' }}
-                  </span>
+                      <div class="today-meal-items">
+                        @for (item of (meal.items ?? []); track item.id) {
+                          <div class="today-meal-item">
+                            <div>
+                              <strong>
+                                {{ item.foodName || item.recipeName || item.description || 'Food item' }}
+                              </strong>
+                              <span>
+                                {{ item.quantity }} {{ item.unit || 'serving' }}
+                              </span>
+                            </div>
+
+                            <span>{{ item.calories ?? 0 }} kcal</span>
+                          </div>
+                        }
+                      </div>
+
+                    </div>
+                  }
                 </div>
-              </div>
+              }
 
             </div>
-          </section>
-        }
+          }
+        </section>
 
       </div>
     </div>

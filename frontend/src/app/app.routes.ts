@@ -4,6 +4,8 @@ import { Register } from './features/auth/register/register';
 import { DashboardComponent } from './features/dashboard/dashboard';
 import { ProfileComponent } from './features/profile/profile';
 import { OnboardingComponent } from './features/onboarding/onboarding';
+import { MealLogComponent } from './features/meals/meal-log/meal-log';
+import { MealHistory } from './features/meals/meal-history/meal-history';
 
 export const routes: Routes = [
   {
@@ -30,5 +32,17 @@ export const routes: Routes = [
   {
   path: 'profile',
     component: ProfileComponent
+  },
+  {
+  path: 'meal-log',
+    component: MealLogComponent
+  },
+  {
+  path: 'meal-history',
+    component: MealHistory
+  },
+  {
+  path: '**',
+    redirectTo: 'dashboard'
   }
 ];

@@ -51,6 +51,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             filterChain.doFilter(request, response);
         } catch (JwtException | IllegalArgumentException exception) {
+            System.err.println("JWT AUTHENTICATION FAILED: " + exception.getClass().getSimpleName());
+            System.err.println("Reason: " + exception.getMessage());
             SecurityContextHolder.clearContext();
             response.sendError(HttpStatus.UNAUTHORIZED.value());
         }

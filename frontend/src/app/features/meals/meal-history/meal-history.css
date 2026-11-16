@@ -253,3 +253,115 @@
   font-weight: 600;
   color: var(--text-muted);
 }
+.meal-actions {
+  display: flex;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.meal-actions button,
+.edit-form-actions button {
+  border: none;
+  border-radius: 9px;
+  padding: 10px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-meal-btn,
+.save-edit-btn {
+  background: var(--primary);
+  color: white;
+}
+
+.delete-meal-btn,
+.remove-item-btn {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.delete-meal-btn:disabled,
+.save-edit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.edit-meal-panel {
+  margin-top: 18px;
+  padding: 20px;
+  background: #f9fafb;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+}
+
+.edit-meal-panel h3 {
+  margin-top: 0;
+}
+
+.edit-meal-panel label {
+  display: block;
+  margin: 12px 0 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.edit-meal-panel select,
+.edit-meal-panel input {
+  padding: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.edit-meal-panel select,
+.edit-meal-panel > input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.edit-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.edit-item-row div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.edit-item-row span {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.edit-item-row input {
+  width: 85px;
+}
+
+.remove-item-btn {
+  border: none;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.edit-form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.cancel-edit-btn {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.edit-error {
+  color: #dc2626;
+  font-size: 13px;
+}
