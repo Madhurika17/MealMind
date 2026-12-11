@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ProfileService, UserProfile } from '../../core/services/profile.service';
@@ -13,6 +13,8 @@ import { ProfileService, UserProfile } from '../../core/services/profile.service
 export class OnboardingComponent {
   private profileService = inject(ProfileService);
   private router = inject(Router);
+  // The app is zoneless: async callbacks must request a re-render explicitly.
+  private cdr = inject(ChangeDetectorRef);
 
   currentStep = 1;
   loading = true;
@@ -37,10 +39,12 @@ export class OnboardingComponent {
           ...profile
         };
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: () => {
         this.loading = false;
         this.errorMessage = 'Could not load your account details. Please try again.';
+        this.cdr.markForCheck();
       }
     });
   }
@@ -70,6 +74,7 @@ export class OnboardingComponent {
         this.errorMessage =
           error.error?.message || 'We could not save your details. Please try again.';
         this.saving = false;
+        this.cdr.markForCheck();
       }
     });
   }

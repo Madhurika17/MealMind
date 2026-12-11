@@ -21,6 +21,10 @@ public class UserProfile {
 
     private Integer age;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "gender")
+    private Gender gender;
+
     @Column(name = "height_cm")
     private Double heightCm;
 
@@ -49,6 +53,7 @@ public class UserProfile {
     public void updateProfile(
             String name,
             Integer age,
+            Gender gender,
             Double heightCm,
             Double weightKg,
             ActivityLevel activityLevel,
@@ -56,6 +61,7 @@ public class UserProfile {
             Double dailyCalorieTarget) {
         this.name = name;
         this.age = age;
+        this.gender = gender;
         this.heightCm = heightCm;
         this.weightKg = weightKg;
         this.activityLevel = activityLevel;

@@ -1,6 +1,7 @@
 package com.mealmind.backend.repository;
 
 import com.mealmind.backend.entity.Meal;
+import com.mealmind.backend.entity.MealType;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
@@ -17,4 +18,10 @@ public interface MealRepository extends JpaRepository<Meal, Long> {
     );
 
     Optional<Meal> findByIdAndUserId(Long id, Long userId);
+
+    Optional<Meal> findFirstByUserIdAndMealDateAndMealTypeOrderByCreatedAtAsc(
+            Long userId,
+            LocalDate mealDate,
+            MealType mealType
+    );
 }

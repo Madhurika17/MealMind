@@ -14,6 +14,7 @@ import com.mealmind.backend.config.SecurityConfig;
 import com.mealmind.backend.dto.profile.ProfileResponse;
 import com.mealmind.backend.entity.ActivityLevel;
 import com.mealmind.backend.entity.DietPreference;
+import com.mealmind.backend.entity.Gender;
 import com.mealmind.backend.exception.GlobalExceptionHandler;
 import com.mealmind.backend.exception.ProfileNotFoundException;
 import com.mealmind.backend.security.JwtAuthenticationFilter;
@@ -93,7 +94,9 @@ class ProfileControllerTest {
                                  "activityLevel":null,"dietPreference":null}
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Validation failed"));
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.allOf(
+                        org.hamcrest.Matchers.containsString("Age must be at least 1"),
+                        org.hamcrest.Matchers.containsString("Height must be at least 50 cm"))));
     }
 
     @Test
@@ -110,6 +113,7 @@ class ProfileControllerTest {
         return new ProfileResponse(
                 name,
                 22,
+                Gender.FEMALE,
                 165.0,
                 60.0,
                 ActivityLevel.MODERATE,
@@ -119,7 +123,7 @@ class ProfileControllerTest {
 
     private String validProfileRequest() {
         return """
-                {"name":"Madhurika","age":22,"heightCm":165,"weightKg":60,
+                {"name":"Madhurika","age":22,"gender":"FEMALE","heightCm":165,"weightKg":60,
                  "activityLevel":"MODERATE","dietPreference":"VEGETARIAN","dailyCalorieTarget":2000}
                 """;
     }

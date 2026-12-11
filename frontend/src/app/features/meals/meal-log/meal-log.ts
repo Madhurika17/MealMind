@@ -1,7 +1,10 @@
-import { Component, OnInit, inject, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, DestroyRef, ChangeDetectorRef } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable } from 'rxjs';
+import { GroupedMeal, MAX_QUANTITY, findPrimaryMeal, groupMealsByDateAndType } from '../meal-grouping';
 import {MealService, MealResponse, MealRequest, MealItemRequest, FoodResponse} from '../meal.service';
 
 interface DraftMealItem {
@@ -20,13 +23,16 @@ interface DraftMealItem {
 export class MealLogComponent implements OnInit {
   private mealService = inject(MealService);
   private destroyRef = inject(DestroyRef);
+  // The app is zoneless: async callbacks must request a re-render explicitly.
+  private cdr = inject(ChangeDetectorRef);
 
   meals: MealResponse[] = [];
   foodResults: FoodResponse[] = [];
   selectedFood: FoodResponse | null = null;
   draftItems: DraftMealItem[] = [];
   mealType = 'BREAKFAST';
-  mealDate = this.getTodayDate();
+  readonly today = this.getTodayDate();
+  mealDate = this.today;
   foodName = '';
   quantity: number | null = null;
   unit = '';
@@ -49,8 +55,9 @@ export class MealLogComponent implements OnInit {
     return `${year}-${month}-${day}`;
   }
 
-  get selectedDateMeals(): MealResponse[] {
-    return this.meals.filter(meal => meal.mealDate === this.historyDate);
+  /** One card per meal type for the selected day, with items and totals combined. */
+  get selectedDateMeals(): GroupedMeal[] {
+    return groupMealsByDateAndType(this.meals.filter(meal => meal.mealDate === this.historyDate));
   }
 
   get draftTotalCalories(): number {
@@ -93,11 +100,13 @@ export class MealLogComponent implements OnInit {
         next: (meals) => {
           this.meals = meals || [];
           this.isLoading = false;
+          this.cdr.markForCheck();
         },
         error: (error) => {
           console.error('Failed to load meals:', error);
           this.errorMessage = 'Unable to load your meals. Please try again.';
           this.isLoading = false;
+          this.cdr.markForCheck();
         }
       });
   }
@@ -126,11 +135,13 @@ export class MealLogComponent implements OnInit {
         next: (results) => {
           this.foodResults = results || [];
           this.isSearching = false;
+          this.cdr.markForCheck();
         },
         error: (error) => {
           console.error('Food search error:', error);
           this.foodResults = [];
           this.isSearching = false;
+          this.cdr.markForCheck();
         }
       });
   }
@@ -146,6 +157,8 @@ export class MealLogComponent implements OnInit {
 
   addFood(): void {
     this.validationError = '';
+    this.successMessage = '';
+    this.errorMessage = '';
     if (!this.selectedFood) {
       this.validationError = 'Please select a food from the search results.';
       return;
@@ -156,6 +169,10 @@ export class MealLogComponent implements OnInit {
       this.quantity <= 0
     ) {
       this.validationError = 'Please enter a valid quantity greater than 0.';
+      return;
+    }
+    if (this.quantity > MAX_QUANTITY) {
+      this.validationError = `Quantity must not exceed ${MAX_QUANTITY}.`;
       return;
     }
 
@@ -193,29 +210,40 @@ export class MealLogComponent implements OnInit {
       unit: item.unit
     }));
 
-    const mealRequest: MealRequest = {
-      mealType: this.mealType,
-      mealDate: this.mealDate,
-      inputType: 'MANUAL',
-      items
-    };
+    // If this day already has a meal of this type, add the items to it instead of creating another.
+    const existingMeal = findPrimaryMeal(this.meals, this.mealDate, this.mealType);
+
+    const save$: Observable<MealResponse> = existingMeal
+      ? this.mealService.addItemsToMeal(existingMeal.id, items)
+      : this.mealService.createMeal({
+          mealType: this.mealType,
+          mealDate: this.mealDate,
+          inputType: 'MANUAL',
+          items
+        } satisfies MealRequest);
 
     this.isSaving = true;
 
-    this.mealService.createMeal(mealRequest)
+    save$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (createdMeal) => {
-          this.meals.unshift(createdMeal);
+        next: (savedMeal) => {
+          this.meals = [savedMeal, ...this.meals.filter(meal => meal.id !== savedMeal.id)];
           this.draftItems = [];
           this.resetForm();
+          // Show the saved meal in "Logged Meals" even if it was logged for another date.
+          this.historyDate = savedMeal.mealDate;
           this.isSaving = false;
-          this.successMessage = 'Your meal has been saved successfully!';
+          this.successMessage = existingMeal
+            ? `Added to your ${this.getMealTypeLabel(savedMeal.mealType).replace(/^\S+\s/, '').toLowerCase()}.`
+            : 'Your meal has been saved successfully!';
+          this.cdr.markForCheck();
         },
-        error: (error) => {
+        error: (error: HttpErrorResponse) => {
           console.error('Failed to save meal:', error);
           this.isSaving = false;
-          this.errorMessage = 'Failed to save your meal. Please try again.';
+          this.errorMessage = error.error?.message || 'Failed to save your meal. Please try again.';
+          this.cdr.markForCheck();
         }
       });
   }

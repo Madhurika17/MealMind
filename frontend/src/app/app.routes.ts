@@ -6,6 +6,8 @@ import { ProfileComponent } from './features/profile/profile';
 import { OnboardingComponent } from './features/onboarding/onboarding';
 import { MealLogComponent } from './features/meals/meal-log/meal-log';
 import { MealHistory } from './features/meals/meal-history/meal-history';
+import { AppShellComponent } from './layout/app-shell/app-shell';
+import { authGuard, guestGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -13,36 +15,27 @@ export const routes: Routes = [
     redirectTo: 'login',
     pathMatch: 'full'
   },
+
+  // Full-screen pages (no sidebar)
+  { path: 'login', component: Login, canActivate: [guestGuard] },
+  { path: 'register', component: Register, canActivate: [guestGuard] },
+  { path: 'onboarding', component: OnboardingComponent, canActivate: [authGuard] },
+
+  // Signed-in pages share the sidebar layout
   {
-    path: 'login',
-    component: Login
+    path: '',
+    component: AppShellComponent,
+    canActivate: [authGuard],
+    children: [
+      { path: 'dashboard', component: DashboardComponent },
+      { path: 'meal-log', component: MealLogComponent },
+      { path: 'meal-history', component: MealHistory },
+      { path: 'profile', component: ProfileComponent }
+    ]
   },
+
   {
-    path: 'register',
-    component: Register
-  },
-  {
-  path: 'onboarding',
-    component: OnboardingComponent
-  },
-  {
-    path: 'dashboard',
-    component: DashboardComponent
-  },
-  {
-  path: 'profile',
-    component: ProfileComponent
-  },
-  {
-  path: 'meal-log',
-    component: MealLogComponent
-  },
-  {
-  path: 'meal-history',
-    component: MealHistory
-  },
-  {
-  path: '**',
+    path: '**',
     redirectTo: 'dashboard'
   }
 ];

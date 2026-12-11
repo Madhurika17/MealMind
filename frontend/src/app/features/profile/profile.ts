@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ProfileService, UserProfile } from '../../core/services/profile.service';
 
@@ -12,6 +12,8 @@ import { ProfileService, UserProfile } from '../../core/services/profile.service
 export class ProfileComponent implements OnInit {
 
   private profileService = inject(ProfileService);
+  // The app is zoneless: async callbacks must request a re-render explicitly.
+  private cdr = inject(ChangeDetectorRef);
 
   profile: UserProfile = {
     name: '',
@@ -19,7 +21,9 @@ export class ProfileComponent implements OnInit {
     gender: null,
     heightCm: null,
     weightKg: null,
-    dietPreference: null
+    dietPreference: null,
+    activityLevel: null,
+    dailyCalorieTarget: null
   };
 
   loading = true;
@@ -39,11 +43,13 @@ export class ProfileComponent implements OnInit {
       next: (profile) => {
         this.profile = profile;
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Failed to load profile:', error);
         this.errorMessage = 'Failed to load your profile.';
         this.loading = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -58,11 +64,13 @@ export class ProfileComponent implements OnInit {
         this.profile = updatedProfile;
         this.successMessage = 'Profile updated successfully.';
         this.saving = false;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Failed to update profile:', error);
-        this.errorMessage = 'Failed to update your profile.';
+        this.errorMessage = error.error?.message || 'Failed to update your profile.';
         this.saving = false;
+        this.cdr.markForCheck();
       }
     });
   }

@@ -101,9 +101,10 @@
 			<scope>test</scope>
 		</dependency>
 
+		<!-- Spring Boot 4 Flyway auto-configuration: runs migrations before Hibernate validates the schema. -->
 		<dependency>
-			<groupId>org.flywaydb</groupId>
-			<artifactId>flyway-core</artifactId>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-flyway</artifactId>
 		</dependency>
 
 		<dependency>

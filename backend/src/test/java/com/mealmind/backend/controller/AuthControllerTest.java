@@ -63,7 +63,10 @@ class AuthControllerTest {
                                 {"username":"","password":"short","name":""}
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Validation failed"));
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.allOf(
+                        org.hamcrest.Matchers.containsString("Username is required"),
+                        org.hamcrest.Matchers.containsString("Password must be between 8 and 72 characters"),
+                        org.hamcrest.Matchers.containsString("Name is required"))));
     }
 
     @Test

@@ -2,12 +2,16 @@ package com.mealmind.backend.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.mealmind.backend.config.SecurityConfig;
 import com.mealmind.backend.dto.food.FoodResponse;
+import com.mealmind.backend.entity.Role;
 import com.mealmind.backend.dto.recipe.RecipeResponse;
 import com.mealmind.backend.exception.GlobalExceptionHandler;
 import com.mealmind.backend.security.JwtAuthenticationFilter;
@@ -51,19 +55,35 @@ class FoodRecipeControllerSecurityTest {
     }
 
     @Test
-    void foodCreateAndSearchAreAvailableToAuthenticatedUsers() throws Exception {
-        when(foodService.createFood(any())).thenReturn(foodResponse());
+    void foodSearchIsAvailableToAuthenticatedUsers() throws Exception {
         when(foodService.searchFoods("paneer")).thenReturn(List.of(foodResponse()));
-        var token = jwtService.generateToken(1L);
+
+        mockMvc.perform(get("/api/v1/foods/search").queryParam("query", "paneer")
+                        .header("Authorization", "Bearer " + jwtService.generateToken(1L)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void onlyAdminsCanChangeTheFoodAndRecipeKnowledgeBase() throws Exception {
+        when(foodService.createFood(any())).thenReturn(foodResponse());
+        var userToken = jwtService.generateToken(1L, Role.USER);
+        var adminToken = jwtService.generateToken(2L, Role.ADMIN);
 
         mockMvc.perform(post("/api/v1/foods")
-                        .header("Authorization", "Bearer " + token)
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(foodRequestJson()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/v1/foods/1").header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/v1/recipes/1").header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/v1/foods")
+                        .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(foodRequestJson()))
                 .andExpect(status().isCreated());
-        mockMvc.perform(get("/api/v1/foods/search").queryParam("query", "paneer")
-                        .header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk());
     }
 
     @Test
@@ -77,10 +97,25 @@ class FoodRecipeControllerSecurityTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void corsAllowsOnlyConfiguredOrigins() throws Exception {
+        mockMvc.perform(options("/api/v1/foods")
+                        .header("Origin", "https://app.mealmind.test")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://app.mealmind.test"));
+
+        mockMvc.perform(options("/api/v1/foods")
+                        .header("Origin", "https://evil.example.com")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
     private FoodResponse foodResponse() {
         return new FoodResponse(
         1L, "Paneer", "Dairy", "g", 100.0, 265.0,
-        18.0, 1.0, 20.0, "Test data");
+        18.0, 1.0, 20.0, "Test data", null);
     }
 
     private String foodRequestJson() {

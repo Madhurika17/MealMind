@@ -28,7 +28,7 @@
         </div>
         <div class="form-group">
           <label for="mealDate">Meal Date</label>
-          <input id="mealDate" type="date" [(ngModel)]="historyDate"/>
+          <input id="mealDate" type="date" [(ngModel)]="mealDate" [max]="today"/>
         </div>
       </div>
       <div class="food-entry-heading">
@@ -67,7 +67,7 @@
         </div>
         <div class="form-group">
           <label for="quantity">Quantity</label>
-          <input id="quantity" type="number" [(ngModel)]="quantity" min="0.1"
+          <input id="quantity" type="number" [(ngModel)]="quantity" min="0.1" max="5000"
             step="0.1" placeholder="Select a food first" [disabled]="!selectedFood"/>
         </div>
 

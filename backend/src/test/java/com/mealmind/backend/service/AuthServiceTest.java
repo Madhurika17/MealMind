@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.mealmind.backend.dto.auth.RegisterRequest;
 import com.mealmind.backend.dto.auth.LoginRequest;
+import com.mealmind.backend.entity.Role;
 import com.mealmind.backend.entity.User;
 import com.mealmind.backend.entity.UserProfile;
 import com.mealmind.backend.exception.InvalidCredentialsException;
@@ -89,7 +90,7 @@ class AuthServiceTest {
         var user = new User("test@example.com", passwordEncoder.encode(password));
         ReflectionTestUtils.setField(user, "id", 1L);
         when(userRepository.findByUsername(user.getUsername())).thenReturn(Optional.of(user));
-        when(jwtService.generateToken(1L)).thenReturn("signed.jwt.token");
+        when(jwtService.generateToken(1L, Role.USER)).thenReturn("signed.jwt.token");
         when(jwtService.getExpirationSeconds()).thenReturn(3_600L);
 
         var response = authService.login(new LoginRequest(user.getUsername(), password));

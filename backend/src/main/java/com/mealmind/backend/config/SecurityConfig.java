@@ -1,6 +1,7 @@
 package com.mealmind.backend.config;
 
 import com.mealmind.backend.security.JwtAuthenticationFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -67,6 +68,13 @@ public class SecurityConfig {
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login"
                         ).permitAll()
+                        // Let Spring Boot's error dispatch through so clients see the real
+                        // status (400/404/500) instead of a misleading empty 401.
+                        .requestMatchers("/error").permitAll()
+                        // The food/recipe knowledge base is shared: only admins may change it.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/foods/**", "/api/v1/recipes/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/foods/**", "/api/v1/recipes/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/foods/**", "/api/v1/recipes/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(
@@ -76,14 +84,16 @@ public class SecurityConfig {
                 .build();
     }
 
+    /** From app.cors.allowed-origins (env CORS_ALLOWED_ORIGINS), e.g. https://mealmind.example.com */
+    @Value("${app.cors.allowed-origins}")
+    private List<String> allowedOrigins;
+
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-                List.of("http://localhost:4200")
-        );
+        configuration.setAllowedOrigins(allowedOrigins);
 
         configuration.setAllowedMethods(
                 List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")

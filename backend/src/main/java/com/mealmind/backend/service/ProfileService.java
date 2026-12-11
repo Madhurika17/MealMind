@@ -28,6 +28,7 @@ public class ProfileService {
         profile.updateProfile(
                 request.name(),
                 request.age(),
+                request.gender(),
                 request.heightCm(),
                 request.weightKg(),
                 request.activityLevel(),
@@ -46,6 +47,7 @@ public class ProfileService {
         return new ProfileResponse(
                 profile.getName(),
                 profile.getAge(),
+                profile.getGender(),
                 profile.getHeightCm(),
                 profile.getWeightKg(),
                 profile.getActivityLevel(),

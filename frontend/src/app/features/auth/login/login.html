@@ -10,6 +10,13 @@
       <p>Track your meals. Understand your nutrition.</p>
     </div>
 
+    @if (sessionExpired && !errorMessage) {
+      <div class="form-alert info" role="status">Your session has expired. Please log in again.</div>
+    }
+    @if (errorMessage) {
+      <div class="form-alert" role="alert">{{ errorMessage }}</div>
+    }
+
     <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
 
       <div class="form-group">
@@ -60,9 +67,11 @@
         }
       </div>
 
-      <button type="submit" class="submit-btn">
-        <span>Log In</span>
-        <span class="btn-arrow">→</span>
+      <button type="submit" class="submit-btn" [disabled]="isLoading">
+        <span>{{ isLoading ? 'Logging in…' : 'Log In' }}</span>
+        @if (!isLoading) {
+          <span class="btn-arrow">→</span>
+        }
       </button>
 
     </form>

@@ -1,7 +1,9 @@
-import { Component, OnInit, inject, DestroyRef } from '@angular/core';
+import { Component, OnInit, inject, DestroyRef, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable, forkJoin, of, switchMap } from 'rxjs';
+import { GroupedMeal, MAX_QUANTITY, groupMealsByDateAndType } from '../meal-grouping';
 import {MealService, MealResponse, MealItemResponse, MealRequest} from '../meal.service';
 
 @Component({
@@ -15,13 +17,16 @@ export class MealHistory implements OnInit {
 
   private readonly mealService = inject(MealService);
   private readonly destroyRef = inject(DestroyRef);
+  // The app is zoneless: async callbacks must request a re-render explicitly.
+  private cdr = inject(ChangeDetectorRef);
 
   meals: MealResponse[] = [];
   isLoading = false;
   errorMessage = '';
   selectedMeal: MealResponse | null = null;
   isLoadingDetails = false;
-  selectedDate = '';
+  readonly today = this.getLocalDate();
+  selectedDate = this.today;
   selectedMealType = 'ALL';
   editingMealId: number | null = null;
   editingMealType = '';
@@ -35,15 +40,16 @@ export class MealHistory implements OnInit {
     this.loadMeals();
   }
 
-  get filteredMeals(): MealResponse[] {
-    return this.meals.filter(meal => {
+  /** One card per meal type per day; duplicates in storage are combined. */
+  get filteredMeals(): GroupedMeal[] {
+    return groupMealsByDateAndType(this.meals.filter(meal => {
       const matchesDate =
         !this.selectedDate || meal.mealDate === this.selectedDate;
       const matchesType =
         this.selectedMealType === 'ALL' ||
         meal.mealType === this.selectedMealType;
       return matchesDate && matchesType;
-    });
+    }));
   }
 
   get totalCalories(): number {
@@ -94,16 +100,24 @@ export class MealHistory implements OnInit {
         next: (meals) => {
           this.meals = meals || [];
           this.isLoading = false;
+          this.cdr.markForCheck();
         },
         error: (error) => {
           console.error('Failed to load meal history:', error);
           this.errorMessage = 'Failed to load meal history.';
           this.isLoading = false;
+          this.cdr.markForCheck();
         }
       });
   }
 
   viewMeal(mealId: number): void {
+    const group = this.findGroup(mealId);
+    if (group && group.memberIds.length > 1) {
+      this.selectedMeal = group;
+      return;
+    }
+
     this.isLoadingDetails = true;
     this.selectedMeal = null;
 
@@ -113,13 +127,38 @@ export class MealHistory implements OnInit {
         next: (meal) => {
           this.selectedMeal = meal;
           this.isLoadingDetails = false;
+          this.cdr.markForCheck();
         },
         error: (error) => {
           console.error('Failed to load meal details:', error);
           this.errorMessage = 'Unable to load meal details.';
           this.isLoadingDetails = false;
+          this.cdr.markForCheck();
         }
       });
+  }
+
+  /** Moves the date filter one day back (-1) or forward (+1), never past today. */
+  shiftDate(days: number): void {
+    const base = this.selectedDate || this.today;
+    const [year, month, day] = base.split('-').map(Number);
+    const value = this.formatDate(new Date(year, month - 1, day + days));
+    this.selectedDate = value > this.today ? this.today : value;
+    this.selectedMeal = null;
+  }
+
+  private findGroup(mealId: number): GroupedMeal | undefined {
+    return groupMealsByDateAndType(this.meals).find(group => group.id === mealId);
+  }
+
+  private getLocalDate(): string {
+    return this.formatDate(new Date());
+  }
+
+  private formatDate(date: Date): string {
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
   }
 
   closeDetails(): void {
@@ -127,7 +166,7 @@ export class MealHistory implements OnInit {
   }
 
   clearFilters(): void {
-    this.selectedDate = '';
+    this.selectedDate = this.today;
     this.selectedMealType = 'ALL';
     this.selectedMeal = null;
   }
@@ -175,6 +214,11 @@ export class MealHistory implements OnInit {
       return;
     }
 
+    if (this.editingItems.some(item => Number(item.quantity) > MAX_QUANTITY)) {
+      this.editErrorMessage = `Quantities must not exceed ${MAX_QUANTITY}.`;
+      return;
+    }
+
     if (this.editingItems.some(item => !item.foodId && !item.recipeId)) {
       this.editErrorMessage =
         'One or more items cannot be edited because their food or recipe ID is missing.';
@@ -196,21 +240,31 @@ export class MealHistory implements OnInit {
 
     this.isSavingEdit = true;
 
-    this.mealService.updateMeal(meal.id, request).subscribe({
+    // A combined card may represent several stored meals: keep the primary, delete the rest.
+    const duplicateIds = (this.findGroup(meal.id)?.memberIds ?? [meal.id]).filter(id => id !== meal.id);
+    const deleteDuplicates$: Observable<unknown> = duplicateIds.length
+      ? forkJoin(duplicateIds.map(id => this.mealService.deleteMeal(id)))
+      : of(null);
+
+    deleteDuplicates$.pipe(
+      switchMap(() => this.mealService.updateMeal(meal.id, request))
+    ).subscribe({
       next: (updatedMeal) => {
-        this.meals = this.meals.map(existing =>
-          existing.id === updatedMeal.id ? updatedMeal : existing
-        );
+        this.meals = this.meals
+          .filter(existing => !duplicateIds.includes(existing.id))
+          .map(existing => existing.id === updatedMeal.id ? updatedMeal : existing);
 
         this.selectedMeal = updatedMeal;
         this.editingMealId = null;
         this.editingItems = [];
         this.isSavingEdit = false;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Failed to update meal:', error);
-        this.editErrorMessage = 'Could not update this meal. Please try again.';
+        this.editErrorMessage = error.error?.message || 'Could not update this meal. Please try again.';
         this.isSavingEdit = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -221,10 +275,11 @@ export class MealHistory implements OnInit {
     }
 
     this.isDeletingMealId = mealId;
+    const memberIds = this.findGroup(mealId)?.memberIds ?? [mealId];
 
-    this.mealService.deleteMeal(mealId).subscribe({
+    forkJoin(memberIds.map(id => this.mealService.deleteMeal(id))).subscribe({
       next: () => {
-        this.meals = this.meals.filter(meal => meal.id !== mealId);
+        this.meals = this.meals.filter(meal => !memberIds.includes(meal.id));
 
         if (this.selectedMeal?.id === mealId) {
           this.selectedMeal = null;
@@ -235,11 +290,13 @@ export class MealHistory implements OnInit {
         }
 
         this.isDeletingMealId = null;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Failed to delete meal:', error);
         this.errorMessage = 'Could not delete this meal. Please try again.';
         this.isDeletingMealId = null;
+        this.cdr.markForCheck();
       }
     });
   }

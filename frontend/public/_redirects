@@ -1,0 +1,6 @@
+# Netlify rules (Cloudflare Pages uses the same file for the SPA fallback, but cannot proxy to another domain).
+# 1) Forward API calls to the backend so the browser stays same-origin (no CORS needed).
+#    Replace YOUR-BACKEND-HOST with the backend's public host before deploying.
+/api/*  https://YOUR-BACKEND-HOST/api/:splat  200
+# 2) Single-page app: serve index.html for client-side routes like /dashboard or /meal-history.
+/*      /index.html  200

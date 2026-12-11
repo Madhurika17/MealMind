@@ -1,0 +1,18 @@
+# Local secrets (never commit)
+.env
+.env.*
+!.env.example
+*.local.properties
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Database dumps / backups (contain user data and password hashes)
+*backup*.sql
+*dump*.sql
+*.sql.gz
+
+# Build output
+frontend/dist/

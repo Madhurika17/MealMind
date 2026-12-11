@@ -1,6 +1,7 @@
 package com.mealmind.backend.dto.meal;
 
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
@@ -8,8 +9,9 @@ public record MealItemRequest(
         Long foodId,
         Long recipeId,
 
-        @NotNull
-        @Positive
+        @NotNull(message = "Quantity is required")
+        @Positive(message = "Quantity must be greater than 0")
+        @DecimalMax(value = "5000", message = "Quantity must not exceed 5000")
         Double quantity,
 
         String unit

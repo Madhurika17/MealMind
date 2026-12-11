@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
@@ -14,6 +14,8 @@ export class Register {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private router = inject(Router);
+  // The app is zoneless: async callbacks must request a re-render explicitly.
+  private cdr = inject(ChangeDetectorRef);
 
   loading = false;
   errorMessage = '';
@@ -68,6 +70,7 @@ export class Register {
         this.loading = false;
         this.errorMessage =
           error.error?.message || 'Unable to create your account. Please try again.';
+        this.cdr.markForCheck();
       }
     });
   }

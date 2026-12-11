@@ -38,6 +38,8 @@ public class MealItem {
     private Double carbohydrates;
     private Double fat;
 
+    private Double fibre;
+
     @Column(name = "confidence_score")
     private Double confidenceScore;
 

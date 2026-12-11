@@ -2,6 +2,7 @@ package com.mealmind.backend.dto.profile;
 
 import com.mealmind.backend.entity.ActivityLevel;
 import com.mealmind.backend.entity.DietPreference;
+import com.mealmind.backend.entity.Gender;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -17,6 +18,7 @@ public record ProfileUpdateRequest(
         @Min(value = 1, message = "Age must be at least 1")
         @Max(value = 120, message = "Age must not exceed 120")
         Integer age,
+        Gender gender,
 
         @DecimalMin(value = "50.0", message = "Height must be at least 50 cm")
         @DecimalMax(value = "300.0", message = "Height must not exceed 300 cm")

@@ -62,7 +62,7 @@ public class AuthService {
         }
 
         return new LoginResponse(
-                jwtService.generateToken(user.getId()),
+                jwtService.generateToken(user.getId(), user.getRole()),
                 "Bearer",
                 jwtService.getExpirationSeconds());
     }

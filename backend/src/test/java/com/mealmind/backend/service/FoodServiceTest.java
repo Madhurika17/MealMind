@@ -78,7 +78,7 @@ class FoodServiceTest {
 
     private FoodRequest foodRequest(String name, String category) {
         return new FoodRequest(name, category, "g", 100.00, 265.00,
-        18.30, 1.20, 20.80, "Test data");
+        18.30, 1.20, 20.80, "Test data", null);
     }
 
     private Food food(String name, Long id) {

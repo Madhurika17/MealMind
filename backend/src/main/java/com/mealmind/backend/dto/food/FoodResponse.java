@@ -11,5 +11,6 @@ public record FoodResponse(
         Double protein,
         Double carbohydrates,
         Double fat,
-        String source) {
+        String source,
+        Double fibre) {
 }

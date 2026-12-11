@@ -30,6 +30,9 @@ public class Food {
 
     private String source;
 
+    /** Grams of dietary fibre per serving; null when not available. */
+    private Double fibre;
+
     protected Food() {
     }
 
@@ -65,5 +68,9 @@ public class Food {
         this.carbohydrates = carbohydrates;
         this.fat = fat;
         this.source = source;
+    }
+
+    public void setFibre(Double fibre) {
+        this.fibre = fibre;
     }
 }

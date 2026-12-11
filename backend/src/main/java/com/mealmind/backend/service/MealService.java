@@ -9,7 +9,11 @@ import com.mealmind.backend.entity.Meal;
 import com.mealmind.backend.entity.MealItem;
 import com.mealmind.backend.entity.Recipe;
 import com.mealmind.backend.entity.User;
+import com.mealmind.backend.exception.DuplicateMealException;
+import com.mealmind.backend.exception.FoodNotFoundException;
 import com.mealmind.backend.exception.MealNotFoundException;
+import com.mealmind.backend.exception.RecipeNotFoundException;
+import com.mealmind.backend.exception.UserNotFoundException;
 import com.mealmind.backend.repository.FoodRepository;
 import com.mealmind.backend.repository.MealRepository;
 import com.mealmind.backend.repository.RecipeRepository;
@@ -43,6 +47,11 @@ public class MealService {
         this.recipeNutritionService = recipeNutritionService;
     }
 
+    /**
+     * Logs a meal. A user has at most one meal per type per day: if a meal of the same
+     * type already exists for that date, the new items are appended to it instead of
+     * creating a second BREAKFAST/LUNCH/DINNER/SNACK card.
+     */
     @Transactional
     public MealResponse createMeal(
             Long userId,
@@ -50,94 +59,104 @@ public class MealService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("User not found"));
+                        new UserNotFoundException(userId));
 
-        Meal meal = new Meal();
+        Meal meal = mealRepository
+                .findFirstByUserIdAndMealDateAndMealTypeOrderByCreatedAtAsc(
+                        userId, request.mealDate(), request.mealType())
+                .orElse(null);
 
-        meal.setUser(user);
-        meal.setMealType(request.mealType());
-        meal.setMealDate(request.mealDate());
-        meal.setInputType(request.inputType());
-        meal.setRawInput(request.rawInput());
-        meal.setCreatedAt(LocalDateTime.now());
-
-        double totalCalories = 0.0;
-
-        for (MealItemRequest requestItem : request.items()) {
-
-            MealItem mealItem = new MealItem();
-
-            mealItem.setMeal(meal);
-            mealItem.setQuantity(requestItem.quantity());
-            mealItem.setUnit(requestItem.unit());
-
-            if (requestItem.foodId() != null) {
-
-                Food food = foodRepository
-                        .findById(requestItem.foodId())
-                        .orElseThrow(() ->
-                                new IllegalArgumentException(
-                                        "Food not found"));
-
-                mealItem.setFood(food);
-
-                double ratio =
-                        requestItem.quantity()
-                                / food.getServingQuantity();
-
-                mealItem.setCalories(
-                        food.getCalories() * ratio);
-
-                mealItem.setProtein(
-                        food.getProtein() * ratio);
-
-                mealItem.setCarbohydrates(
-                        food.getCarbohydrates() * ratio);
-
-                mealItem.setFat(
-                        food.getFat() * ratio);
-
-            } else {
-
-                Recipe recipe = recipeRepository
-                        .findById(requestItem.recipeId())
-                        .orElseThrow(() ->
-                                new IllegalArgumentException(
-                                        "Recipe not found"));
-
-                mealItem.setRecipe(recipe);
-
-                var nutrition =
-                        recipeNutritionService
-                                .calculateForRecipe(recipe.getId());
-
-                double multiplier =
-                        requestItem.quantity();
-
-                mealItem.setCalories(
-                        nutrition.calories() * multiplier);
-
-                mealItem.setProtein(
-                        nutrition.protein() * multiplier);
-
-                mealItem.setCarbohydrates(
-                        nutrition.carbohydrates() * multiplier);
-
-                mealItem.setFat(
-                        nutrition.fat() * multiplier);
-            }
-
-            totalCalories += mealItem.getCalories();
-
-            meal.getItems().add(mealItem);
+        if (meal == null) {
+            meal = new Meal();
+            meal.setUser(user);
+            meal.setMealType(request.mealType());
+            meal.setMealDate(request.mealDate());
+            meal.setInputType(request.inputType());
+            meal.setRawInput(request.rawInput());
+            meal.setCreatedAt(LocalDateTime.now());
+        } else {
+            meal.setRawInput(mergeRawInput(meal.getRawInput(), request.rawInput()));
         }
 
-        meal.setTotalCalories(totalCalories);
+        for (MealItemRequest requestItem : request.items()) {
+            meal.getItems().add(buildMealItem(meal, requestItem));
+        }
+
+        meal.setTotalCalories(sumCalories(meal));
 
         Meal savedMeal =
                 mealRepository.save(meal);
 
         return toResponse(savedMeal);
+    }
+
+    /**
+     * Appends items to one of the user's meals. Existing items keep their stored
+     * nutrition snapshot; only the new items are calculated.
+     */
+    @Transactional
+    public MealResponse addItems(Long userId, Long mealId, List<MealItemRequest> items) {
+        Meal meal = mealRepository.findByIdAndUserId(mealId, userId)
+                .orElseThrow(() -> new MealNotFoundException(mealId));
+
+        for (MealItemRequest requestItem : items) {
+            meal.getItems().add(buildMealItem(meal, requestItem));
+        }
+
+        meal.setTotalCalories(sumCalories(meal));
+        return toResponse(mealRepository.save(meal));
+    }
+
+    /** Keeps every original input when items are added to an existing meal. */
+    private String mergeRawInput(String existing, String added) {
+        if (added == null || added.isBlank()) {
+            return existing;
+        }
+        if (existing == null || existing.isBlank()) {
+            return added;
+        }
+        return existing + "\n" + added;
+    }
+
+    /** Builds a meal item with a deterministic nutrition snapshot from the food or recipe. */
+    private MealItem buildMealItem(Meal meal, MealItemRequest requestItem) {
+        MealItem mealItem = new MealItem();
+        mealItem.setMeal(meal);
+        mealItem.setQuantity(requestItem.quantity());
+        mealItem.setUnit(requestItem.unit());
+
+        if (requestItem.foodId() != null) {
+            Food food = foodRepository.findById(requestItem.foodId())
+                    .orElseThrow(() -> new FoodNotFoundException(requestItem.foodId()));
+            mealItem.setFood(food);
+
+            double ratio = requestItem.quantity() / food.getServingQuantity();
+            mealItem.setCalories(food.getCalories() * ratio);
+            mealItem.setProtein(food.getProtein() * ratio);
+            mealItem.setCarbohydrates(food.getCarbohydrates() * ratio);
+            mealItem.setFat(food.getFat() * ratio);
+            mealItem.setFibre(food.getFibre() != null ? food.getFibre() * ratio : null);
+        } else {
+            Recipe recipe = recipeRepository.findById(requestItem.recipeId())
+                    .orElseThrow(() -> new RecipeNotFoundException(requestItem.recipeId()));
+            mealItem.setRecipe(recipe);
+
+            var nutrition = recipeNutritionService.calculateForRecipe(recipe.getId());
+            double multiplier = requestItem.quantity();
+            mealItem.setCalories(nutrition.calories() * multiplier);
+            mealItem.setProtein(nutrition.protein() * multiplier);
+            mealItem.setCarbohydrates(nutrition.carbohydrates() * multiplier);
+            mealItem.setFat(nutrition.fat() * multiplier);
+            mealItem.setFibre(nutrition.fibre() != null ? nutrition.fibre() * multiplier : null);
+        }
+
+        return mealItem;
+    }
+
+    private double sumCalories(Meal meal) {
+        return meal.getItems().stream()
+                .mapToDouble(item -> item.getCalories() != null ? item.getCalories() : 0.0)
+                .sum();
     }
 
     @Transactional
@@ -213,6 +232,7 @@ public class MealService {
                 item.getProtein(),
                 item.getCarbohydrates(),
                 item.getFat(),
+                item.getFibre(),
                 item.getConfidenceScore()
         );
     }
@@ -223,6 +243,15 @@ public class MealService {
         Meal meal = mealRepository.findByIdAndUserId(mealId, userId)
             .orElseThrow(() -> new MealNotFoundException(mealId));
 
+        // Moving this meal onto a date/type that already has a meal would create a duplicate card.
+        mealRepository
+                .findFirstByUserIdAndMealDateAndMealTypeOrderByCreatedAtAsc(
+                        userId, request.mealDate(), request.mealType())
+                .filter(other -> !other.getId().equals(mealId))
+                .ifPresent(other -> {
+                    throw new DuplicateMealException(request.mealType(), request.mealDate());
+                });
+
         meal.setMealType(request.mealType());
         meal.setMealDate(request.mealDate());
         meal.setInputType(request.inputType());
@@ -230,51 +259,13 @@ public class MealService {
 
         // Remove the old items. Orphan removal deletes them from the database.
         meal.getItems().clear();
-        double totalCalories = 0.0;
-
         for (MealItemRequest requestItem : request.items()) {
-                MealItem mealItem = new MealItem();
-
-                mealItem.setMeal(meal);
-                mealItem.setQuantity(requestItem.quantity());
-                mealItem.setUnit(requestItem.unit());
-
-                if (requestItem.foodId() != null) {
-                        Food food = foodRepository.findById(requestItem.foodId())
-                                .orElseThrow(() ->new IllegalArgumentException("Food not found"));
-                        mealItem.setFood(food);
-
-                        double ratio = requestItem.quantity() / food.getServingQuantity();
-
-                        mealItem.setCalories(food.getCalories() * ratio);
-                        mealItem.setProtein(food.getProtein() * ratio);
-                        mealItem.setCarbohydrates(food.getCarbohydrates() * ratio);
-                        mealItem.setFat(food.getFat() * ratio);
-
-                } else {
-                        Recipe recipe = recipeRepository
-                                .findById(requestItem.recipeId())
-                                .orElseThrow(() ->new IllegalArgumentException("Recipe not found"));
-
-                        mealItem.setRecipe(recipe);
-
-                        var nutrition = recipeNutritionService.calculateForRecipe(recipe.getId());
-
-                        double multiplier = requestItem.quantity();
-
-                        mealItem.setCalories(nutrition.calories() * multiplier);
-                        mealItem.setProtein(nutrition.protein() * multiplier);
-                        mealItem.setCarbohydrates(nutrition.carbohydrates() * multiplier);
-                        mealItem.setFat(nutrition.fat() * multiplier);
-                }
-
-                totalCalories += mealItem.getCalories();
-                meal.getItems().add(mealItem);
+            meal.getItems().add(buildMealItem(meal, requestItem));
         }
 
-        meal.setTotalCalories(totalCalories);
+        meal.setTotalCalories(sumCalories(meal));
         return toResponse(mealRepository.save(meal));
-        }    
+    }
 
     @Transactional
         public void deleteMeal(Long userId, Long mealId) {

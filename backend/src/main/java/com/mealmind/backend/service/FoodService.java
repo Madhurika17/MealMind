@@ -44,6 +44,7 @@ public class FoodService {
         var food = foodRepository.save(new Food(
                 request.name(), request.category(), request.servingUnit(), request.servingQuantity(),
                 request.calories(), request.protein(), request.carbohydrates(), request.fat(), request.source()));
+        food.setFibre(request.fibre());
         return toResponse(food);
     }
 
@@ -53,6 +54,7 @@ public class FoodService {
         food.update(
                 request.name(), request.category(), request.servingUnit(), request.servingQuantity(),
                 request.calories(), request.protein(), request.carbohydrates(), request.fat(), request.source());
+        food.setFibre(request.fibre());
         return toResponse(food);
     }
 
@@ -72,6 +74,7 @@ public class FoodService {
     private FoodResponse toResponse(Food food) {
         return new FoodResponse(
                 food.getId(), food.getName(), food.getCategory(), food.getServingUnit(), food.getServingQuantity(),
-                food.getCalories(), food.getProtein(), food.getCarbohydrates(), food.getFat(), food.getSource());
+                food.getCalories(), food.getProtein(), food.getCarbohydrates(), food.getFat(), food.getSource(),
+                food.getFibre());
     }
 }

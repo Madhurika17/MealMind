@@ -39,7 +39,10 @@ public class RecipeNutritionService {
 
                 calculateNutrient(ingredients, servings, ingredient -> ingredient.getFood().getCarbohydrates()),
 
-                calculateNutrient(ingredients, servings, ingredient -> ingredient.getFood().getFat())
+                calculateNutrient(ingredients, servings, ingredient -> ingredient.getFood().getFat()),
+
+                // Fibre is optional per food: ingredients without a value count as 0.
+                calculateNutrient(ingredients, servings, ingredient -> ingredient.getFood().getFibre())
         );
     }
 
@@ -51,6 +54,9 @@ public class RecipeNutritionService {
                 .mapToDouble(ingredient -> {
 
                     Double nutrient = nutrientExtractor.apply(ingredient);
+                    if (nutrient == null) {
+                        return 0.0;
+                    }
 
                     double quantityRatio = ingredient.getQuantity()/ ingredient.getFood().getServingQuantity();
 

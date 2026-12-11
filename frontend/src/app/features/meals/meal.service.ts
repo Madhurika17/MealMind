@@ -31,6 +31,7 @@ export interface MealItemResponse {
   protein?: number;
   carbohydrates?: number;
   fat?: number;
+  fibre?: number | null;
   confidenceScore?: number;
 }
 
@@ -51,6 +52,7 @@ export interface DailyNutritionResponse {
   protein: number;
   carbohydrates: number;
   fat: number;
+  fibre: number;
 }
 
 export interface FoodResponse {
@@ -64,6 +66,7 @@ export interface FoodResponse {
   carbohydrates: number;
   fat: number;
   source?: string;
+  fibre?: number | null;
 }
 
 @Injectable({
@@ -96,6 +99,11 @@ export class MealService {
   getFoods(): Observable<FoodResponse[]> {
     return this.api.get<FoodResponse[]>('/foods');
   }
+  /** Appends items to an existing meal; existing items keep their nutrition snapshot. */
+  addItemsToMeal(mealId: number, items: MealItemRequest[]): Observable<MealResponse> {
+    return this.api.post<MealResponse>(`/meals/${mealId}/items`, { items });
+  }
+
   updateMeal(mealId: number, request: MealRequest): Observable<MealResponse> {
     return this.api.put<MealResponse>(`/meals/${mealId}`, request);
   }

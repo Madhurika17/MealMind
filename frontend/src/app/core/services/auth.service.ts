@@ -35,8 +35,21 @@ export class AuthService {
     return localStorage.getItem(this.tokenKey);
   }
 
+  /** True only when a token exists and has not expired. */
   isAuthenticated(): boolean {
-    return this.getToken() !== null;
+    const token = this.getToken();
+    return token !== null && !this.isTokenExpired(token);
+  }
+
+  /** Reads the JWT `exp` claim (seconds since epoch). Unreadable tokens count as expired. */
+  private isTokenExpired(token: string): boolean {
+    try {
+      const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const { exp } = JSON.parse(atob(payload)) as { exp?: number };
+      return typeof exp === 'number' && exp * 1000 <= Date.now();
+    } catch {
+      return true;
+    }
   }
 
   logout(): void {

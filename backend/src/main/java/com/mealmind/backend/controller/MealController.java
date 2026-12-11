@@ -1,5 +1,6 @@
 package com.mealmind.backend.controller;
 
+import com.mealmind.backend.dto.meal.AddMealItemsRequest;
 import com.mealmind.backend.dto.meal.MealRequest;
 import com.mealmind.backend.dto.meal.MealResponse;
 import com.mealmind.backend.service.MealService;
@@ -69,6 +70,16 @@ public class MealController {
         return ResponseEntity.ok(
         mealService.updateMeal(userId, mealId, request));
 }
+
+    @PostMapping("/{mealId}/items")
+    public ResponseEntity<MealResponse> addItems(
+            Authentication authentication,
+            @PathVariable Long mealId,
+            @Valid @RequestBody AddMealItemsRequest request) {
+
+        Long userId = Long.valueOf(authentication.getName());
+        return ResponseEntity.ok(mealService.addItems(userId, mealId, request.items()));
+    }
 
     @DeleteMapping("/{mealId}")
     public ResponseEntity<Void> deleteMeal(Authentication authentication,@PathVariable Long mealId) {

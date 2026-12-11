@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import com.mealmind.backend.dto.profile.ProfileUpdateRequest;
 import com.mealmind.backend.entity.ActivityLevel;
 import com.mealmind.backend.entity.DietPreference;
+import com.mealmind.backend.entity.Gender;
 import com.mealmind.backend.entity.User;
 import com.mealmind.backend.entity.UserProfile;
 import com.mealmind.backend.exception.ProfileNotFoundException;
@@ -50,6 +51,7 @@ class ProfileServiceTest {
         var request = new ProfileUpdateRequest(
                 "Madhurika",
                 22,
+                Gender.FEMALE,
                 165.0,
                 60.0,
                 ActivityLevel.MODERATE,
@@ -60,6 +62,7 @@ class ProfileServiceTest {
 
         assertThat(response.name()).isEqualTo("Madhurika");
         assertThat(response.age()).isEqualTo(22);
+        assertThat(response.gender()).isEqualTo(Gender.FEMALE);
         assertThat(response.heightCm()).isEqualTo(165.0);
         assertThat(response.weightKg()).isEqualTo(60.0);
         assertThat(response.activityLevel()).isEqualTo(ActivityLevel.MODERATE);

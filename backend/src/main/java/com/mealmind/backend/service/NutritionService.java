@@ -27,6 +27,7 @@ public class NutritionService {
         double protein = 0.0;
         double carbohydrates = 0.0;
         double fat = 0.0;
+        double fibre = 0.0;
 
         for (Meal meal : meals) {
 
@@ -37,10 +38,11 @@ public class NutritionService {
                 protein += valueOrZero(item.getProtein());
                 carbohydrates += valueOrZero(item.getCarbohydrates());
                 fat += valueOrZero(item.getFat());
+                fibre += valueOrZero(item.getFibre());
             }
         }
 
-        return new DailyNutritionResponse(date, totalCalories, protein, carbohydrates,fat);
+        return new DailyNutritionResponse(date, totalCalories, protein, carbohydrates, fat, fibre);
     }
 
     private double valueOrZero(Double value) {

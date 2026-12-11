@@ -11,9 +11,6 @@ export interface UserProfile {
   activityLevel?: string | null;
   dietPreference: string | null;
   dailyCalorieTarget?: number | null;
-
-  // Kept temporarily because the existing Profile page still references it.
-  // The current backend does not save gender yet.
   gender?: string | null;
 }
 

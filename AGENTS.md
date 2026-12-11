@@ -70,3 +70,11 @@ For each requested feature:
 5. Report what changed and how to test it manually.
 
 Do not rewrite working code or make large architectural changes without explaining the conflict/tradeoff and obtaining approval. If existing code conflicts materially with these instructions, surface the conflict instead of silently rewriting it.
+
+## Frontend Implementation (Active)
+- Frontend is Angular 22 standalone components in `frontend/src/app/` (already scaffolded; login, register, dashboard, meal-log, meal-history, profile exist).
+- JWT authentication is already implemented on both backend and frontend (`auth.interceptor.ts`). Preserve it.
+- Keep all HTTP calls inside `core/services/` (`api.service.ts`, `auth.service.ts`, `profile.service.ts`) and `features/meals/meal.service.ts`. Never inject `HttpClient` directly into components.
+- Match exact backend DTO field names (`MealRequest`, `MealItemRequest`, `FoodResponse`, `DailyNutritionResponse`, `ProfileResponse`).
+- Always set `isLoading = false` in BOTH `next` and `error` RxJS handlers so spinners never hang.
+- UI theme: Clean SaaS light mode (`#f9fafb` background, `#ffffff` cards, `#e5e7eb` borders, `#10b981` emerald primary accent).s

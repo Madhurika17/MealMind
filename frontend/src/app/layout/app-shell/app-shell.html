@@ -1,0 +1,75 @@
+<div class="app-layout">
+
+  <!-- Mobile Navigation Header -->
+  <header class="mobile-topbar">
+    <div class="mobile-brand">
+      <span class="logo-icon">🥗</span>
+      <span class="logo-text">Meal<span class="highlight">Mind</span></span>
+    </div>
+    <button type="button" class="mobile-toggle" (click)="toggleSidebar()" aria-label="Toggle navigation menu">
+      {{ isSidebarOpen ? '✕' : '☰' }}
+    </button>
+  </header>
+
+  <!-- Left Sidebar Navigation -->
+  <aside class="sidebar" [class.open]="isSidebarOpen">
+    <div class="sidebar-top">
+      <div class="sidebar-brand">
+        <div class="brand-logo">🥗</div>
+        <div class="brand-text">Meal<span class="brand-highlight">Mind</span></div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon">📊</span>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a routerLink="/meal-log" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon">📝</span>
+          <span class="nav-label">Meal Logs</span>
+        </a>
+        <a routerLink="/meal-history" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon">📅</span>
+          <span class="nav-label">Meal History</span>
+        </a>
+        <a routerLink="/profile" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon">👤</span>
+          <span class="nav-label">Profile</span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="sidebar-bottom">
+      @if (userName) {
+        <div class="user-summary">
+          <div class="user-avatar">{{ userInitial }}</div>
+          <div class="user-info">
+            <span class="user-name">{{ userName }}</span>
+            <span class="user-role">Member</span>
+          </div>
+        </div>
+      }
+
+      <div class="account-actions">
+        <a routerLink="/profile" class="nav-item sub-item">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">Account Settings</span>
+        </a>
+
+        <button type="button" class="logout-btn" (click)="onLogout()">
+          <span class="nav-icon">🚪</span>
+          <span class="nav-label">Log Out</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  @if (isSidebarOpen) {
+    <div class="sidebar-overlay" (click)="closeSidebar()"></div>
+  }
+
+  <main class="main-content">
+    <router-outlet />
+  </main>
+
+</div>

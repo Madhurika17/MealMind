@@ -14,6 +14,7 @@ public record MealItemResponse(
         Double protein,
         Double carbohydrates,
         Double fat,
+        Double fibre,
         Double confidenceScore
 ) {
 }

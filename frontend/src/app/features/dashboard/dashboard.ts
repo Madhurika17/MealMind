@@ -1,13 +1,30 @@
-import {Component, OnInit, inject, DestroyRef, ChangeDetectorRef} from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, OnInit, inject, DestroyRef, ChangeDetectorRef } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ProfileService, UserProfile } from '../../core/services/profile.service';
-import {MealService, MealResponse, DailyNutritionResponse} from '../meals/meal.service';
+import { MealService, MealResponse, DailyNutritionResponse } from '../meals/meal.service';
+import { groupMealsByDateAndType } from '../meals/meal-grouping';
+
+interface MealGroup {
+  type: string;
+  label: string;
+  meals: MealResponse[];
+  totalCalories: number;
+}
+
+const MEAL_TYPES: { type: string; label: string }[] = [
+  { type: 'BREAKFAST', label: 'Breakfast' },
+  { type: 'LUNCH', label: 'Lunch' },
+  { type: 'DINNER', label: 'Dinner' },
+  { type: 'SNACK', label: 'Snacks' }
+];
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, DecimalPipe],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
@@ -16,10 +33,11 @@ export class DashboardComponent implements OnInit {
   private profileService = inject(ProfileService);
   private mealService = inject(MealService);
   private destroyRef = inject(DestroyRef);
-  private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
 
   profile: UserProfile | null = null;
+  todayMeals: MealResponse[] = [];
+  nutrition: DailyNutritionResponse | null = null;
 
   todayDate = this.getLocalDate();
   todayLabel = new Intl.DateTimeFormat('en-IN', {
@@ -28,37 +46,22 @@ export class DashboardComponent implements OnInit {
     month: 'long',
     year: 'numeric'
   }).format(new Date());
-
-  todayMeals: MealResponse[] = [];
-  nutrition: DailyNutritionResponse | null = null;
+  greeting = this.getGreeting();
 
   profileLoading = true;
   mealsLoading = true;
   nutritionLoading = true;
 
+  /** True when the user has no profile yet (backend returns 404). */
+  profileMissing = false;
   profileError = '';
   mealsError = '';
   nutritionError = '';
-
-  // Kept temporarily for compatibility with the existing dashboard template.
-  loading = true;
-  error = '';
-
-  isSidebarOpen = false;
 
   ngOnInit(): void {
     this.loadProfile();
     this.loadTodayMeals();
     this.loadTodayNutrition();
-  }
-
-  private getLocalDate(): string {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
   }
 
   private loadProfile(): void {
@@ -68,29 +71,28 @@ export class DashboardComponent implements OnInit {
         next: (profile) => {
           this.profile = profile;
           this.profileLoading = false;
-          this.loading = false;
           this.cdr.markForCheck();
         },
-        error: (error) => {
-          console.error('Failed to load profile:', error);
-          this.profileError = 'Unable to load your profile.';
-          this.error = this.profileError;
+        error: (error: HttpErrorResponse) => {
+          if (error.status === 404) {
+            this.profileMissing = true;
+          } else {
+            console.error('Failed to load profile:', error);
+            this.profileError = 'Unable to load your profile right now.';
+          }
           this.profileLoading = false;
-          this.loading = false;
           this.cdr.markForCheck();
         }
       });
   }
 
   private loadTodayMeals(): void {
+    // The backend has no date filter on GET /meals yet, so filter to today on the client.
     this.mealService.getMeals()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (meals) => {
-          this.todayMeals = (meals ?? []).filter(
-            meal => meal.mealDate === this.todayDate
-          );
-
+          this.todayMeals = (meals ?? []).filter(meal => meal.mealDate === this.todayDate);
           this.mealsLoading = false;
           this.cdr.markForCheck();
         },
@@ -121,60 +123,71 @@ export class DashboardComponent implements OnInit {
       });
   }
 
+  /** Show the "complete your profile" banner when there is no profile or no calorie target. */
+  get showProfileBanner(): boolean {
+    return !this.profileLoading && !this.profileError && !this.calorieTarget;
+  }
+
+  get calorieTarget(): number {
+    return this.profile?.dailyCalorieTarget ?? 0;
+  }
+
+  get caloriesConsumed(): number {
+    return this.nutrition?.totalCalories ?? 0;
+  }
+
+  get remainingCalories(): number {
+    return this.calorieTarget - this.caloriesConsumed;
+  }
+
   get calorieProgress(): number {
-    const target = this.profile?.dailyCalorieTarget ?? 0;
-    const calories = this.nutrition?.totalCalories ?? 0;
-
-    if (target <= 0) {
+    if (this.calorieTarget <= 0) {
       return 0;
     }
-
-    return Math.min((calories / target) * 100, 100);
+    return Math.min((this.caloriesConsumed / this.calorieTarget) * 100, 100);
   }
 
-  get macroTotalGrams(): number {
-    if (!this.nutrition) {
-      return 0;
-    }
-
-    return (
-      (this.nutrition.protein ?? 0) +
-      (this.nutrition.carbohydrates ?? 0) +
-      (this.nutrition.fat ?? 0)
-    );
-  }
-
+  /**
+   * Macro bars show each macro's share of today's total macro grams.
+   * There are no macro targets in the profile, so we don't invent them here.
+   */
   macroShare(value: number | null | undefined): number {
-    if (this.macroTotalGrams <= 0) {
-      return 0;
-    }
+    const total = (this.nutrition?.protein ?? 0)
+      + (this.nutrition?.carbohydrates ?? 0)
+      + (this.nutrition?.fat ?? 0);
 
-    return ((value ?? 0) / this.macroTotalGrams) * 100;
+    return total > 0 ? ((value ?? 0) / total) * 100 : 0;
   }
 
-  get groupedMeals(): { type: string; meals: MealResponse[] }[] {
-    const mealTypes = ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'];
-
-    return mealTypes
-      .map(type => ({
+  get mealGroups(): MealGroup[] {
+    return MEAL_TYPES.map(({ type, label }) => {
+      const meals = groupMealsByDateAndType(
+        this.todayMeals.filter(meal => meal.mealType?.toUpperCase() === type));
+      return {
         type,
-        meals: this.todayMeals.filter(
-          meal => meal.mealType?.toUpperCase() === type
-        )
-      }))
-      .filter(group => group.meals.length > 0);
+        label,
+        meals,
+        totalCalories: meals.reduce((sum, meal) => sum + (meal.totalCalories ?? 0), 0)
+      };
+    });
   }
 
-  toggleSidebar(): void {
-    this.isSidebarOpen = !this.isSidebarOpen;
+  private getLocalDate(): string {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
-  closeSidebar(): void {
-    this.isSidebarOpen = false;
-  }
-
-  onLogout(): void {
-    localStorage.removeItem('token');
-    this.router.navigate(['/login']);
+  private getGreeting(): string {
+    const hour = new Date().getHours();
+    if (hour < 12) {
+      return 'Good morning';
+    }
+    if (hour < 17) {
+      return 'Good afternoon';
+    }
+    return 'Good evening';
   }
 }

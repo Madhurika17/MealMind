@@ -3,6 +3,7 @@ package com.mealmind.backend.security;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mealmind.backend.config.JwtProperties;
+import com.mealmind.backend.entity.Role;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
@@ -28,6 +29,12 @@ class JwtServiceTest {
         assertThat(jwtService.isTokenValid(token)).isTrue();
         assertThat(jwtService.extractUserId(token)).isEqualTo(42L);
         assertThat(jwtService.getExpirationSeconds()).isEqualTo(3_600L);
+    }
+
+    @Test
+    void roleClaimRoundTripsAndDefaultsToUser() {
+        assertThat(jwtService.extractRole(jwtService.generateToken(1L, Role.ADMIN))).isEqualTo(Role.ADMIN);
+        assertThat(jwtService.extractRole(jwtService.generateToken(1L))).isEqualTo(Role.USER);
     }
 
     @Test

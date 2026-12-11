@@ -38,5 +38,8 @@ public record FoodRequest(
         Double fat,
 
         @Size(max = 255, message = "Source must not exceed 255 characters")
-        String source) {
+        String source,
+
+        @DecimalMin(value = "0.0", message = "Fibre must not be negative")
+        Double fibre) {
 }
